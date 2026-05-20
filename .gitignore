@@ -1,0 +1,12 @@
+# 数据库文件（含用户数据）
+lab_tools.db
+
+# 配置文件（含 QQ 号和密码）
+config.json
+
+# Python 缓存
+__pycache__/
+*.pyc
+
+# 部署相关（含密码）
+deploy/docker-compose.yml

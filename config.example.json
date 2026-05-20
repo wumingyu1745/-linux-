@@ -1,0 +1,16 @@
+{
+    "napcat_url": "http://localhost:3001",
+    "napcat_token": "你的NapCat token",
+    "user_id": "你的QQ号",
+    "enabled": false,
+    "events": {
+        "new_borrow_request": true,
+        "borrow_approved": true,
+        "borrow_rejected": true,
+        "return_request": true,
+        "return_approved": true,
+        "return_rejected": true,
+        "overdue_reminder": true
+    },
+    "overdue_reminder_hour": 9
+}

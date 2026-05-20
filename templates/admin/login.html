@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}管理员登录 - 实验室工具借还系统{% endblock %}
+
+{% block content %}
+<div class="login-wrapper">
+  <div class="login-card">
+
+    <!-- Logo -->
+    <div class="login-logo">
+      <i class="bi bi-shield-lock-fill"></i>
+      <h3>管理员登录</h3>
+      <p class="text-muted small">实验室工具借还管理后台</p>
+    </div>
+
+    <!-- 登录表单 -->
+    <form method="POST" action="{{ url_for('admin_login') }}">
+      <div class="mb-3">
+        <label class="form-label">管理员账号</label>
+        <div class="input-group">
+          <span class="input-group-text bg-white">
+            <i class="bi bi-person" style="color:var(--primary)"></i>
+          </span>
+          <input type="text" name="username" class="form-control"
+                 placeholder="请输入账号" required autofocus
+                 value="{{ username or '' }}">
+        </div>
+      </div>
+
+      <div class="mb-4">
+        <label class="form-label">密码</label>
+        <div class="input-group">
+          <span class="input-group-text bg-white">
+            <i class="bi bi-lock" style="color:var(--primary)"></i>
+          </span>
+          <input type="password" name="password" id="pwdInput"
+                 class="form-control" placeholder="请输入密码" required>
+          <button type="button" class="btn btn-outline-secondary"
+                  onclick="togglePwd()" title="显示/隐藏密码">
+            <i class="bi bi-eye" id="pwdEyeIcon"></i>
+          </button>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary-custom w-100 btn-lg"
+              style="background:var(--primary); border-color:var(--primary);">
+        <i class="bi bi-box-arrow-in-right me-2"></i>登录
+      </button>
+    </form>
+
+    <hr class="my-4">
+
+    <div class="text-center">
+      <a href="{{ url_for('index') }}" class="text-muted small">
+        <i class="bi bi-arrow-left me-1"></i>返回首页
+      </a>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  function togglePwd() {
+    const input = document.getElementById('pwdInput');
+    const icon  = document.getElementById('pwdEyeIcon');
+    if (input.type === 'password') {
+      input.type = 'text';
+      icon.className = 'bi bi-eye-slash';
+    } else {
+      input.type = 'password';
+      icon.className = 'bi bi-eye';
+    }
+  }
+</script>
+{% endblock %}

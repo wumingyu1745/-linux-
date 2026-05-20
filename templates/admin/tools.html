@@ -1,0 +1,341 @@
+{% extends "base.html" %}
+{% block title %}工具管理 - 实验室工具借还系统{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <i class="bi bi-wrench-adjustable page-icon"></i>
+  <div>
+    <h2>工具管理</h2>
+    <p>管理员可在此录入、编辑工具信息及修改工具状态</p>
+  </div>
+</div>
+
+<div class="row g-4">
+
+  <div class="col-12 col-lg-2">
+    <div class="admin-sidebar">
+      <div class="sidebar-header">
+        <i class="bi bi-grid-fill me-1"></i>管理菜单
+      </div>
+      <nav class="nav flex-column">
+        <a class="nav-link" href="{{ url_for('admin_dashboard') }}">
+          <i class="bi bi-speedometer2"></i>仪表盘首页
+        </a>
+        <a class="nav-link" href="{{ url_for('admin_review') }}">
+          <i class="bi bi-clipboard-check"></i>归还审核
+        </a>
+        <a class="nav-link active" href="{{ url_for('admin_tools') }}">
+          <i class="bi bi-wrench"></i>工具管理
+        </a>
+        <a class="nav-link" href="{{ url_for('admin_records') }}">
+          <i class="bi bi-journal-text"></i>借还记录
+        </a>
+        <a class="nav-link text-danger" href="{{ url_for('admin_logout') }}">
+          <i class="bi bi-box-arrow-right"></i>退出登录
+        </a>
+      </nav>
+    </div>
+  </div>
+
+  <div class="col-12 col-lg-10">
+
+    <!-- 统计行 -->
+    <div class="row g-3 mb-4">
+      <div class="col-6 col-md-3">
+        <div class="stat-card">
+          <div class="stat-icon" style="background:#E8F5F0;">
+            <i class="bi bi-collection" style="color:var(--primary)"></i>
+          </div>
+          <div>
+            <div class="stat-num">{{ stats.total }}</div>
+            <div class="stat-label">工具种类</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="stat-card">
+          <div class="stat-icon" style="background:#D1FAE5;">
+            <i class="bi bi-check-circle" style="color:#16A34A"></i>
+          </div>
+          <div>
+            <div class="stat-num">{{ stats.available }}</div>
+            <div class="stat-label">可借种类</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="stat-card">
+          <div class="stat-icon" style="background:#DBEAFE;">
+            <i class="bi bi-box-arrow-in-down" style="color:#1E40AF"></i>
+          </div>
+          <div>
+            <div class="stat-num">{{ stats.borrowed }}</div>
+            <div class="stat-label">已借出种类</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="stat-card">
+          <div class="stat-icon" style="background:#FEF3C7;">
+            <i class="bi bi-tools" style="color:#92400E"></i>
+          </div>
+          <div>
+            <div class="stat-num">{{ stats.total_qty }}</div>
+            <div class="stat-label">工具总数量</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 工具列表 -->
+    <div class="card-custom p-0">
+      <div class="card-header-custom d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-list-ul"></i> 工具列表</span>
+        <button class="btn btn-sm btn-primary-custom" type="button"
+                style="background:var(--primary);border-color:var(--primary);"
+                onclick="document.getElementById('addOverlay').style.display='flex'">
+          <i class="bi bi-plus-circle me-1"></i>添加工具
+        </button>
+      </div>
+
+      <div class="p-3 border-bottom d-flex gap-2 flex-wrap">
+        <input type="text" id="toolFilterInput" class="form-control form-control-sm"
+               style="max-width:200px;" placeholder="搜索工具名...">
+        <select id="statusFilter" class="form-select form-select-sm" style="max-width:130px;">
+          <option value="">全部状态</option>
+          <option value="可借">可借</option>
+          <option value="已借出">已借出</option>
+          <option value="维修中">维修中</option>
+          <option value="停用">停用</option>
+          <option value="丢失">丢失</option>
+        </select>
+      </div>
+
+      <div class="table-responsive">
+        <table class="table table-hover mb-0 table-custom" id="toolsTable">
+          <thead>
+            <tr>
+              <th>工具名称</th>
+              <th>类别</th>
+              <th>总数</th>
+              <th>可借</th>
+              <th>状态</th>
+              <th>备注</th>
+              <th style="min-width:120px;">操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% if tools %}
+              {% for tool in tools %}
+              <tr data-name="{{ tool.name }}" data-status="{{ tool.status }}">
+                <td class="fw-500">{{ tool.name }}</td>
+                <td>{{ tool.category }}</td>
+                <td>{{ tool.quantity }}</td>
+                <td>{{ tool.available }}</td>
+                <td>
+                  {% if tool.status == '可借' %}
+                    <span class="badge-status badge-available">可借</span>
+                  {% elif tool.status == '已借出' %}
+                    <span class="badge-status badge-borrowed">已借出</span>
+                  {% elif tool.status == '维修中' %}
+                    <span class="badge-status" style="background:#FEF3C7;color:#92400E;">维修中</span>
+                  {% elif tool.status == '停用' %}
+                    <span class="badge-status badge-disabled">停用</span>
+                  {% elif tool.status == '丢失' %}
+                    <span class="badge-status badge-lost">丢失</span>
+                  {% endif %}
+                </td>
+                <td class="text-muted small">{{ tool.note or '-' }}</td>
+                <td>
+                  <div class="d-flex gap-1">
+                    <button class="btn btn-sm btn-outline-primary btn-edit-tool"
+                            data-id="{{ tool.id }}"
+                            data-name="{{ tool.name }}"
+                            data-category="{{ tool.category }}"
+                            data-quantity="{{ tool.quantity }}"
+                            data-status="{{ tool.status }}"
+                            data-note="{{ tool.note or '' }}"
+                            title="编辑">
+                      <i class="bi bi-pencil"></i>
+                    </button>
+                    <a href="{{ url_for('admin_delete_tool', tool_id=tool.id) }}"
+                       class="btn btn-sm btn-outline-danger"
+                       onclick="return confirm('确认删除工具「{{ tool.name }}」？')"
+                       title="删除">
+                      <i class="bi bi-trash"></i>
+                    </a>
+                  </div>
+                </td>
+              </tr>
+              {% endfor %}
+            {% else %}
+              <tr>
+                <td colspan="7" class="text-center text-muted py-5">
+                  <i class="bi bi-inbox fs-2 d-block mb-2"></i>
+                  暂无工具记录，请点击右上角"添加工具"
+                </td>
+              </tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ===== 添加工具弹窗（纯 CSS 实现） ===== -->
+<div id="addOverlay" class="custom-modal-overlay" style="display:none;">
+  <div class="custom-modal-box">
+    <div class="custom-modal-header">
+      <h5><i class="bi bi-plus-circle me-2"></i>添加新工具</h5>
+      <button type="button" class="btn-close" onclick="document.getElementById('addOverlay').style.display='none'"></button>
+    </div>
+    <form method="POST" action="{{ url_for('admin_add_tool') }}">
+      <div class="custom-modal-body">
+        <div class="row g-3">
+          <div class="col-12">
+            <label class="form-label">工具名称 <span class="text-danger">*</span></label>
+            <input type="text" name="name" class="form-control" placeholder="如：万用表" required>
+          </div>
+          <div class="col-8">
+            <label class="form-label">工具类别 <span class="text-danger">*</span></label>
+            <input type="text" name="category" class="form-control" placeholder="如：测量仪器" required>
+          </div>
+          <div class="col-4">
+            <label class="form-label">数量 <span class="text-danger">*</span></label>
+            <input type="number" name="quantity" class="form-control" value="1" min="1" required>
+          </div>
+          <div class="col-12">
+            <label class="form-label">备注说明（可选）</label>
+            <textarea name="note" class="form-control" rows="2"
+                      placeholder="工具的额外说明..."></textarea>
+          </div>
+        </div>
+      </div>
+      <div class="custom-modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="document.getElementById('addOverlay').style.display='none'">取消</button>
+        <button type="submit" class="btn btn-primary-custom"
+                style="background:var(--primary);border-color:var(--primary);">
+          <i class="bi bi-check-circle me-1"></i>保存工具
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ===== 编辑工具弹窗（纯 CSS 实现，不依赖 Bootstrap JS） ===== -->
+<div id="editOverlay" class="custom-modal-overlay" style="display:none;">
+  <div class="custom-modal-box">
+    <div class="custom-modal-header">
+      <h5><i class="bi bi-pencil me-2"></i>编辑工具信息</h5>
+      <button type="button" class="btn-close" onclick="document.getElementById('editOverlay').style.display='none'"></button>
+    </div>
+    <form method="POST" id="editToolForm">
+      <div class="custom-modal-body">
+        <div class="row g-3">
+          <div class="col-12">
+            <label class="form-label">工具名称 <span class="text-danger">*</span></label>
+            <input type="text" name="name" id="edit_name" class="form-control" required>
+          </div>
+          <div class="col-8">
+            <label class="form-label">工具类别 <span class="text-danger">*</span></label>
+            <input type="text" name="category" id="edit_category" class="form-control" required>
+          </div>
+          <div class="col-4">
+            <label class="form-label">数量</label>
+            <input type="number" name="quantity" id="edit_quantity" class="form-control" min="1">
+          </div>
+          <div class="col-6">
+            <label class="form-label">当前状态</label>
+            <select name="status" id="edit_status" class="form-select">
+              <option value="可借">可借</option>
+              <option value="已借出">已借出</option>
+              <option value="维修中">维修中</option>
+              <option value="停用">停用</option>
+              <option value="丢失">丢失</option>
+            </select>
+          </div>
+          <div class="col-6">
+            <label class="form-label">备注说明</label>
+            <input type="text" name="note" id="edit_note" class="form-control">
+          </div>
+        </div>
+      </div>
+      <div class="custom-modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="document.getElementById('editOverlay').style.display='none'">取消</button>
+        <button type="submit" class="btn btn-primary-custom"
+                style="background:var(--primary);border-color:var(--primary);">
+          <i class="bi bi-check-circle me-1"></i>保存修改
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_css %}
+<style>
+  .custom-modal-overlay {
+    position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.5); z-index: 9999;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .custom-modal-box {
+    background: #fff; border-radius: 12px; width: 90%; max-width: 550px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.2); overflow: hidden;
+  }
+  .custom-modal-header {
+    background: var(--primary-light); padding: 1rem 1.5rem;
+    display: flex; justify-content: space-between; align-items: center;
+    border-bottom: 2px solid var(--primary);
+  }
+  .custom-modal-header h5 { margin:0; font-weight:700; color:var(--primary-dark); }
+  .custom-modal-body { padding: 1.5rem; }
+  .custom-modal-footer {
+    padding: 1rem 1.5rem; display: flex; justify-content: flex-end; gap: 0.75rem;
+    border-top: 1px solid #E5EAE8;
+  }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  // 编辑按钮：使用 data-* 属性，避免 JSON 与 HTML 引号冲突
+  document.querySelectorAll('.btn-edit-tool').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      document.getElementById('edit_name').value     = this.dataset.name;
+      document.getElementById('edit_category').value = this.dataset.category;
+      document.getElementById('edit_quantity').value = this.dataset.quantity;
+      document.getElementById('edit_status').value   = this.dataset.status;
+      document.getElementById('edit_note').value     = this.dataset.note;
+      document.getElementById('editToolForm').action = '/admin/tools/edit/' + this.dataset.id;
+      document.getElementById('editOverlay').style.display = 'flex';
+    });
+  });
+
+  // 点击遮罩层关闭
+  document.getElementById('editOverlay').addEventListener('click', function(e) {
+    if (e.target === this) this.style.display = 'none';
+  });
+  document.getElementById('addOverlay').addEventListener('click', function(e) {
+    if (e.target === this) this.style.display = 'none';
+  });
+
+  function filterTable() {
+    const kw     = document.getElementById('toolFilterInput').value.toLowerCase();
+    const status = document.getElementById('statusFilter').value;
+    document.querySelectorAll('#toolsTable tbody tr[data-name]').forEach(row => {
+      const name = row.dataset.name.toLowerCase();
+      const st   = row.dataset.status;
+      const matchKw = !kw || name.includes(kw);
+      const matchSt = !status || st === status;
+      row.style.display = (matchKw && matchSt) ? '' : 'none';
+    });
+  }
+
+  document.getElementById('toolFilterInput').addEventListener('input', filterTable);
+  document.getElementById('statusFilter').addEventListener('change', filterTable);
+</script>
+{% endblock %}

@@ -1,0 +1,274 @@
+{% extends "base.html" %}
+{% block title %}借还审核 - 实验室工具借还系统{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <i class="bi bi-clipboard-check page-icon"></i>
+  <div>
+    <h2>借还审核</h2>
+    <p>审核用户提交的借用和归还申请</p>
+  </div>
+</div>
+
+<div class="row g-4">
+
+  <!-- 左侧: 侧边导航 -->
+  <div class="col-12 col-lg-2">
+    <div class="admin-sidebar">
+      <div class="sidebar-header">
+        <i class="bi bi-grid-fill me-1"></i>管理菜单
+      </div>
+      <nav class="nav flex-column">
+        <a class="nav-link" href="{{ url_for('admin_dashboard') }}">
+          <i class="bi bi-speedometer2"></i>仪表盘首页
+        </a>
+        <a class="nav-link active" href="{{ url_for('admin_review') }}">
+          <i class="bi bi-clipboard-check"></i>借还审核
+          {% if pending_list|length + pending_borrow_list|length > 0 %}
+          <span class="badge bg-danger ms-auto">{{ pending_list|length + pending_borrow_list|length }}</span>
+          {% endif %}
+        </a>
+        <a class="nav-link" href="{{ url_for('admin_tools') }}">
+          <i class="bi bi-wrench"></i>工具管理
+        </a>
+        <a class="nav-link" href="{{ url_for('admin_records') }}">
+          <i class="bi bi-journal-text"></i>借还记录
+        </a>
+        <a class="nav-link text-danger" href="{{ url_for('admin_logout') }}">
+          <i class="bi bi-box-arrow-right"></i>退出登录
+        </a>
+      </nav>
+    </div>
+  </div>
+
+  <!-- 右侧: 内容区 -->
+  <div class="col-12 col-lg-10">
+
+    <!-- ===== 借用审核 ===== -->
+    {% if pending_borrow_list %}
+    <h5 class="mb-3 fw-bold" style="color:#3730A3;">
+      <i class="bi bi-arrow-up-circle me-2"></i>借用申请（{{ pending_borrow_list|length }} 条）
+    </h5>
+    <div class="d-flex flex-column gap-3 mb-4">
+      {% for item in pending_borrow_list %}
+      <div class="card-custom p-0 review-card">
+        <div class="card-body p-4">
+          <div class="row align-items-start">
+            <div class="col-12 col-lg-8">
+              <div class="d-flex align-items-start gap-3 mb-3">
+                <div class="stat-icon" style="background:#E0E7FF;">
+                  <i class="bi bi-box-seam fs-4" style="color:#3730A3;"></i>
+                </div>
+                <div>
+                  <h5 class="mb-1 fw-bold">{{ item.tool_name }}
+                    {% if item.borrow_count > 1 %}<small class="text-muted">×{{ item.borrow_count }}</small>{% endif %}
+                  </h5>
+                </div>
+              </div>
+              <div class="row g-3 small">
+                <div class="col-6 col-md-3">
+                  <div class="text-muted mb-1">申请人</div>
+                  <div class="fw-500">{{ item.name }}</div>
+                </div>
+                <div class="col-6 col-md-3">
+                  <div class="text-muted mb-1">学号</div>
+                  <div class="fw-500">{{ item.student_id }}</div>
+                </div>
+                <div class="col-6 col-md-3">
+                  <div class="text-muted mb-1">手机号</div>
+                  <div>{{ item.phone }}</div>
+                </div>
+                <div class="col-6 col-md-3">
+                  <div class="text-muted mb-1">记录编号</div>
+                  <div>#{{ item.id }}</div>
+                </div>
+                <div class="col-6 col-md-3">
+                  <div class="text-muted mb-1">申请时间</div>
+                  <div>{{ item.borrow_time }}</div>
+                </div>
+                <div class="col-6 col-md-3">
+                  <div class="text-muted mb-1">预计归还</div>
+                  <div>{{ item.expected_return }}</div>
+                </div>
+              </div>
+            </div>
+            <div class="col-12 col-lg-4 mt-3 mt-lg-0">
+              <div class="d-flex flex-column gap-2 align-items-stretch">
+                <form method="POST" action="{{ url_for('admin_approve_borrow', record_id=item.id) }}">
+                  <button type="submit" class="btn btn-success w-100 btn-lg"
+                          onclick="return confirm('确认通过该借用申请？工具将登记为借出状态。')">
+                    <i class="bi bi-check-circle me-2"></i>审核通过
+                  </button>
+                </form>
+                <button type="button" class="btn btn-outline-danger w-100"
+                        data-bs-toggle="modal" data-bs-target="#borrowRejectModal{{ item.id }}">
+                  <i class="bi bi-x-circle me-2"></i>审核不通过
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 借用拒绝弹窗 -->
+      <div class="modal fade" id="borrowRejectModal{{ item.id }}" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+          <div class="modal-content" style="border-radius:12px;">
+            <div class="modal-header" style="background:#FEE2E2;">
+              <h5 class="modal-title fw-bold" style="color:#991B1B;">
+                <i class="bi bi-x-circle me-2"></i>审核不通过
+              </h5>
+              <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('admin_reject_borrow', record_id=item.id) }}">
+              <div class="modal-body p-4">
+                <p class="mb-3">
+                  「<strong>{{ item.name }}</strong>」借用「<strong>{{ item.tool_name }}</strong>」的申请将被拒绝并删除。
+                </p>
+                <label class="form-label">不通过原因（可选）</label>
+                <textarea name="reason" class="form-control" rows="3"
+                          placeholder="如：工具库存不足、借用理由不充分等..."></textarea>
+              </div>
+              <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="submit" class="btn btn-danger">
+                  <i class="bi bi-x-circle me-1"></i>确认拒绝
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- ===== 归还审核 ===== -->
+    {% if pending_list %}
+    <h5 class="mb-3 fw-bold" style="color:#92400E;">
+      <i class="bi bi-box-arrow-in-down me-2"></i>归还申请（{{ pending_list|length }} 条）
+    </h5>
+    <div class="d-flex flex-column gap-3">
+      {% for item in pending_list %}
+      <div class="card-custom p-0 review-card">
+        <div class="card-body p-4">
+          <div class="row align-items-start">
+            <div class="col-12 col-lg-8">
+              <div class="d-flex align-items-start gap-3 mb-3">
+                <div class="stat-icon" style="background:#FEF3C7;">
+                  <i class="bi bi-box-seam fs-4" style="color:#92400E;"></i>
+                </div>
+                <div>
+                  <h5 class="mb-1 fw-bold">{{ item.tool_name }}
+                    {% if item.borrow_count > 1 %}<small class="text-muted">×{{ item.borrow_count }}</small>{% endif %}
+                  </h5>
+                  {% if item.is_overdue %}
+                  <span class="badge-status badge-overdue ms-2">超期未还</span>
+                  {% endif %}
+                </div>
+              </div>
+              <div class="row g-3 small">
+                <div class="col-6 col-md-3">
+                  <div class="text-muted mb-1">借用人</div>
+                  <div class="fw-500">{{ item.name }}</div>
+                </div>
+                <div class="col-6 col-md-3">
+                  <div class="text-muted mb-1">学号</div>
+                  <div class="fw-500">{{ item.student_id }}</div>
+                </div>
+                <div class="col-6 col-md-3">
+                  <div class="text-muted mb-1">手机号</div>
+                  <div>{{ item.phone }}</div>
+                </div>
+                <div class="col-6 col-md-3">
+                  <div class="text-muted mb-1">记录编号</div>
+                  <div>#{{ item.id }}</div>
+                </div>
+                <div class="col-6 col-md-3">
+                  <div class="text-muted mb-1">借用时间</div>
+                  <div>{{ item.borrow_time }}</div>
+                </div>
+                <div class="col-6 col-md-3">
+                  <div class="text-muted mb-1">预计归还</div>
+                  <div class="{% if item.is_overdue %}text-danger fw-bold{% endif %}">
+                    {{ item.expected_return }}
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="col-12 col-lg-4 mt-3 mt-lg-0">
+              <div class="d-flex flex-column gap-2 align-items-stretch">
+                <form method="POST" action="{{ url_for('admin_approve', record_id=item.id) }}">
+                  <button type="submit" class="btn btn-success w-100 btn-lg"
+                          onclick="return confirm('确认该工具已实际归还？审核通过后工具状态将恢复为可借。')">
+                    <i class="bi bi-check-circle me-2"></i>审核通过
+                  </button>
+                </form>
+                <button type="button" class="btn btn-outline-danger w-100"
+                        data-bs-toggle="modal" data-bs-target="#rejectModal{{ item.id }}">
+                  <i class="bi bi-x-circle me-2"></i>审核不通过
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 归还拒绝弹窗 -->
+      <div class="modal fade" id="rejectModal{{ item.id }}" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+          <div class="modal-content" style="border-radius:12px;">
+            <div class="modal-header" style="background:#FEE2E2;">
+              <h5 class="modal-title fw-bold" style="color:#991B1B;">
+                <i class="bi bi-x-circle me-2"></i>审核不通过
+              </h5>
+              <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('admin_reject', record_id=item.id) }}">
+              <div class="modal-body p-4">
+                <p class="mb-3">
+                  工具「<strong>{{ item.tool_name }}</strong>」的归还申请将被拒绝，<br>
+                  借还记录将恢复为"未归还"状态。
+                </p>
+                <label class="form-label">不通过原因（可选）</label>
+                <textarea name="reason" class="form-control" rows="3"
+                          placeholder="如：工具未归还到位、工具损坏、非本人归还等..."></textarea>
+              </div>
+              <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="submit" class="btn btn-danger">
+                  <i class="bi bi-x-circle me-1"></i>确认拒绝
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- ===== 全部为空 ===== -->
+    {% if not pending_list and not pending_borrow_list %}
+    <div class="card-custom p-5 text-center">
+      <i class="bi bi-check-circle-fill text-success fs-1 d-block mb-3"></i>
+      <h5 class="text-muted">暂无待审核的申请</h5>
+      <p class="text-muted small">所有借还申请已处理完毕</p>
+    </div>
+    {% endif %}
+
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+  .review-card {
+    transition: box-shadow 0.15s;
+  }
+  .review-card:hover {
+    box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+  }
+  .fw-500 { font-weight: 500; }
+</style>
+{% endblock %}

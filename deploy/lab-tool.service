@@ -1,0 +1,14 @@
+[Unit]
+Description=实验室工具借还登记系统 Web 服务
+After=network.target
+
+[Service]
+Type=simple
+User=ros2
+WorkingDirectory=/home/ros2/桌面/lab_tool_system
+ExecStart=/usr/bin/python3 /home/ros2/桌面/lab_tool_system/app.py
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

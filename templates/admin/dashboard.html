@@ -1,0 +1,242 @@
+{% extends "base.html" %}
+{% block title %}管理后台 - 实验室工具借还系统{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <i class="bi bi-speedometer2 page-icon"></i>
+  <div>
+    <h2>管理员仪表盘</h2>
+    <p>系统运行状态概览与关键数据统计</p>
+  </div>
+</div>
+
+<div class="row g-4">
+
+  <!-- 左侧: 侧边导航 -->
+  <div class="col-12 col-lg-2">
+    <div class="admin-sidebar">
+      <div class="sidebar-header">
+        <i class="bi bi-grid-fill me-1"></i>管理菜单
+      </div>
+      <nav class="nav flex-column">
+        <a class="nav-link active" href="{{ url_for('admin_dashboard') }}">
+          <i class="bi bi-speedometer2"></i>仪表盘首页
+        </a>
+        <a class="nav-link" href="{{ url_for('admin_review') }}">
+          <i class="bi bi-clipboard-check"></i>借还审核
+          {% if borrow_pending_count + pending_count > 0 %}
+          <span class="badge bg-danger ms-auto">{{ borrow_pending_count + pending_count }}</span>
+          {% endif %}
+        </a>
+        <a class="nav-link" href="{{ url_for('admin_tools') }}">
+          <i class="bi bi-wrench"></i>工具管理
+        </a>
+        <a class="nav-link" href="{{ url_for('admin_records') }}">
+          <i class="bi bi-journal-text"></i>借还记录
+        </a>
+        <a class="nav-link text-danger" href="{{ url_for('admin_logout') }}">
+          <i class="bi bi-box-arrow-right"></i>退出登录
+        </a>
+      </nav>
+    </div>
+  </div>
+
+  <!-- 右侧: 内容区 -->
+  <div class="col-12 col-lg-10">
+
+    <!-- 统计卡片 -->
+    <div class="row g-3 mb-4">
+      <div class="col-6 col-md-4 col-lg-3">
+        <a href="{{ url_for('admin_records', filter_type='borrowed') }}" class="text-decoration-none">
+          <div class="stat-card stat-card-clickable">
+            <div class="stat-icon" style="background:#DBEAFE;">
+              <i class="bi bi-box-arrow-in-down" style="color:#1E40AF"></i>
+            </div>
+            <div>
+              <div class="stat-num">{{ borrowed_count }}</div>
+              <div class="stat-label">当前借出中</div>
+            </div>
+          </div>
+        </a>
+      </div>
+
+      <div class="col-6 col-md-4 col-lg-3">
+        <a href="{{ url_for('admin_review') }}" class="text-decoration-none">
+          <div class="stat-card stat-card-clickable">
+            <div class="stat-icon" style="background:#E0E7FF;">
+              <i class="bi bi-arrow-up-circle" style="color:#3730A3"></i>
+            </div>
+            <div>
+              <div class="stat-num">{{ borrow_pending_count }}</div>
+              <div class="stat-label">待审核借用</div>
+            </div>
+          </div>
+        </a>
+      </div>
+
+      <div class="col-6 col-md-4 col-lg-3">
+        <a href="{{ url_for('admin_review') }}" class="text-decoration-none">
+          <div class="stat-card stat-card-clickable">
+            <div class="stat-icon" style="background:#FEF3C7;">
+              <i class="bi bi-hourglass-split" style="color:#92400E"></i>
+            </div>
+            <div>
+              <div class="stat-num">{{ pending_count }}</div>
+              <div class="stat-label">待审核归还</div>
+            </div>
+          </div>
+        </a>
+      </div>
+
+      <div class="col-6 col-md-4 col-lg-3">
+        <a href="{{ url_for('admin_records', filter_type='overdue') }}" class="text-decoration-none">
+          <div class="stat-card stat-card-clickable">
+            <div class="stat-icon" style="background:#FEE2E2;">
+              <i class="bi bi-exclamation-triangle-fill" style="color:#DC2626"></i>
+            </div>
+            <div>
+              <div class="stat-num text-danger">{{ overdue_count }}</div>
+              <div class="stat-label">超期未还</div>
+            </div>
+          </div>
+        </a>
+      </div>
+
+      <div class="col-6 col-md-4 col-lg-3">
+        <a href="{{ url_for('admin_tools') }}" class="text-decoration-none">
+          <div class="stat-card stat-card-clickable">
+            <div class="stat-icon" style="background:#E8F5F0;">
+              <i class="bi bi-tools" style="color:var(--primary)"></i>
+            </div>
+            <div>
+              <div class="stat-num">{{ total_tools }}</div>
+              <div class="stat-label">工具总数</div>
+            </div>
+          </div>
+        </a>
+      </div>
+    </div>
+
+    <!-- 超期提醒区 -->
+    {% if overdue_count > 0 %}
+    <div class="card-custom p-0 mb-4">
+      <div class="card-header-custom d-flex justify-content-between align-items-center" style="background:#FEF2F2; border-bottom:2px solid #DC2626;">
+        <span style="color:#991B1B;">
+          <i class="bi bi-exclamation-triangle-fill me-2"></i>超期未还提醒
+        </span>
+        <span class="badge bg-danger">{{ overdue_count }} 条</span>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover mb-0">
+          <thead style="background:#FEF2F2;">
+            <tr>
+              <th style="color:#991B1B;">工具名称</th>
+              <th style="color:#991B1B;">数量</th>
+              <th style="color:#991B1B;">借用人</th>
+              <th style="color:#991B1B;">学号</th>
+              <th style="color:#991B1B;">手机号</th>
+              <th style="color:#991B1B;">QQ号</th>
+              <th style="color:#991B1B;">借用时间</th>
+              <th style="color:#991B1B;">预计归还</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in overdue_list %}
+            <tr>
+              <td class="fw-500">{{ item.tool_name }}</td>
+              <td>{{ item.borrow_count }}</td>
+              <td>{{ item.name }}</td>
+              <td>{{ item.student_id }}</td>
+              <td>{{ item.phone }}</td>
+              <td>{{ item.qq }}</td>
+              <td class="small text-muted">{{ item.borrow_time }}</td>
+              <td class="small text-danger fw-bold">{{ item.expected_return }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="p-3 d-flex gap-2 align-items-start" style="background:#FEF2F2;">
+        <i class="bi bi-info-circle text-danger mt-1"></i>
+        <span class="small text-muted">以上工具已超过预计归还时间，请根据借用人联系方式及时联系催促归还。</span>
+      </div>
+    </div>
+    {% else %}
+    <!-- 无超期 -->
+    <div class="card-custom p-4 mb-4 text-center">
+      <i class="bi bi-check-circle-fill text-success fs-3 d-block mb-2"></i>
+      <span class="text-muted">当前没有超期未还的工具</span>
+    </div>
+    {% endif %}
+
+    <!-- 快捷操作 -->
+    <div class="row g-3">
+      <div class="col-12 col-md-4">
+        <a href="{{ url_for('admin_review') }}" class="text-decoration-none">
+          <div class="card-custom p-4 d-flex align-items-center gap-3 quick-action-card">
+            <div class="stat-icon" style="background:#FEF3C7;">
+              <i class="bi bi-clipboard-check fs-4" style="color:#92400E;"></i>
+            </div>
+            <div>
+              <div class="fw-bold text-dark">借还审核</div>
+              <div class="small text-muted">{{ borrow_pending_count + pending_count }} 条待审核</div>
+            </div>
+            <i class="bi bi-chevron-right ms-auto text-muted"></i>
+          </div>
+        </a>
+      </div>
+      <div class="col-12 col-md-4">
+        <a href="{{ url_for('admin_tools') }}" class="text-decoration-none">
+          <div class="card-custom p-4 d-flex align-items-center gap-3 quick-action-card">
+            <div class="stat-icon" style="background:#E8F5F0;">
+              <i class="bi bi-wrench fs-4" style="color:var(--primary);"></i>
+            </div>
+            <div>
+              <div class="fw-bold text-dark">工具管理</div>
+              <div class="small text-muted">添加或编辑工具信息</div>
+            </div>
+            <i class="bi bi-chevron-right ms-auto text-muted"></i>
+          </div>
+        </a>
+      </div>
+      <div class="col-12 col-md-4">
+        <a href="{{ url_for('admin_records') }}" class="text-decoration-none">
+          <div class="card-custom p-4 d-flex align-items-center gap-3 quick-action-card">
+            <div class="stat-icon" style="background:#DBEAFE;">
+              <i class="bi bi-journal-text fs-4" style="color:#1E40AF;"></i>
+            </div>
+            <div>
+              <div class="fw-bold text-dark">记录查询</div>
+              <div class="small text-muted">查询所有借还记录</div>
+            </div>
+            <i class="bi bi-chevron-right ms-auto text-muted"></i>
+          </div>
+        </a>
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+  .stat-card-clickable {
+    transition: transform 0.15s, box-shadow 0.15s;
+    cursor: pointer;
+  }
+  .stat-card-clickable:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 4px 16px rgba(0,0,0,0.12);
+  }
+  .quick-action-card {
+    transition: transform 0.15s, box-shadow 0.15s;
+    cursor: pointer;
+  }
+  .quick-action-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 16px rgba(0,0,0,0.12);
+  }
+  .fw-500 { font-weight: 500; }
+</style>
+{% endblock %}

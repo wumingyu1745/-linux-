@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}实验室工具借还系统{% endblock %}</title>
+  <!-- Bootstrap 5 (国内 CDN) -->
+  <link rel="stylesheet" href="https://cdn.bootcdn.net/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css">
+  <!-- Bootstrap Icons (国内 CDN) -->
+  <link rel="stylesheet" href="https://cdn.bootcdn.net/ajax/libs/bootstrap-icons/1.11.0/font/bootstrap-icons.css">
+  <!-- 自定义样式 -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+  <!-- 顶部导航栏 -->
+  <nav class="navbar navbar-dark navbar-custom">
+    <div class="container-fluid px-4">
+      <a class="navbar-brand d-flex align-items-center gap-2" href="{{ url_for('index') }}">
+        <i class="bi bi-tools fs-5"></i>
+        <span class="fw-bold">实验室工具借还系统</span>
+      </a>
+      <div class="d-flex align-items-center gap-3">
+        {% if session.get('admin') %}
+          <span class="text-white-50 small">
+            <i class="bi bi-person-check me-1"></i>管理员已登录
+          </span>
+          <a href="{{ url_for('admin_logout') }}" class="btn btn-outline-light btn-sm">
+            <i class="bi bi-box-arrow-right me-1"></i>退出
+          </a>
+        {% else %}
+          <a href="{{ url_for('admin_login') }}" class="btn btn-outline-light btn-sm">
+            <i class="bi bi-shield-lock me-1"></i>管理员入口
+          </a>
+        {% endif %}
+      </div>
+    </div>
+  </nav>
+
+  <!-- 消息提示 (Flash Messages) -->
+  <div class="container-fluid px-4 mt-3">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category }} alert-dismissible fade show d-flex align-items-center gap-2" role="alert">
+            {% if category == 'success' %}
+              <i class="bi bi-check-circle-fill fs-5"></i>
+            {% elif category == 'danger' %}
+              <i class="bi bi-x-circle-fill fs-5"></i>
+            {% elif category == 'warning' %}
+              <i class="bi bi-exclamation-triangle-fill fs-5"></i>
+            {% else %}
+              <i class="bi bi-info-circle-fill fs-5"></i>
+            {% endif %}
+            <span>{{ message }}</span>
+            <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert"></button>
+          </div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+  </div>
+
+  <!-- 主体内容区 -->
+  <main class="container-fluid px-4 py-3">
+    {% block content %}{% endblock %}
+  </main>
+
+  <!-- 底部 -->
+  <footer class="footer-custom mt-auto py-3 text-center">
+    <span class="text-muted small">
+      <i class="bi bi-building me-1"></i>实验室工具借还管理系统 &nbsp;|&nbsp; 
+      如有问题请联系实验室管理员
+    </span>
+  </footer>
+
+  <!-- Bootstrap JS (国内 CDN) -->
+  <script src="https://cdn.bootcdn.net/ajax/libs/bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

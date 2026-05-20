@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}首页 - 实验室工具借还系统{% endblock %}
+
+{% block content %}
+<!-- 欢迎区 -->
+<div class="text-center my-4">
+  <h1 class="fw-bold" style="color: var(--primary-dark); font-size: 1.6rem;">
+    <i class="bi bi-tools me-2"></i>实验室工具借还登记终端
+  </h1>
+  <p class="text-muted mt-1" style="font-size: 1rem;">
+    请选择您需要的操作
+  </p>
+</div>
+
+<!-- 三个主功能按钮 -->
+<div class="row g-4 justify-content-center mt-2" style="max-width: 900px; margin: 0 auto;">
+
+  <!-- 借用工具 -->
+  <div class="col-12 col-md-4">
+    <a href="{{ url_for('borrow') }}" class="home-btn-card btn-borrow">
+      <i class="bi bi-box-arrow-in-down btn-icon"></i>
+      <div class="btn-title">借用工具</div>
+      <div class="btn-desc">选择工具并填写借用信息</div>
+    </a>
+  </div>
+
+  <!-- 归还工具 -->
+  <div class="col-12 col-md-4">
+    <a href="{{ url_for('return_tool') }}" class="home-btn-card btn-return">
+      <i class="bi bi-box-arrow-up btn-icon"></i>
+      <div class="btn-title">归还工具</div>
+      <div class="btn-desc">查询借用记录并完成归还</div>
+    </a>
+  </div>
+
+  <!-- 管理员入口 -->
+  <div class="col-12 col-md-4">
+    <a href="{{ url_for('admin_login') }}" class="home-btn-card btn-admin">
+      <i class="bi bi-shield-lock btn-icon"></i>
+      <div class="btn-title">管理员入口</div>
+      <div class="btn-desc">工具管理与借还记录查询</div>
+    </a>
+  </div>
+
+</div>
+
+<!-- 底部说明 -->
+<div class="mt-5 text-center">
+  <div class="d-inline-flex align-items-center gap-4 py-3 px-4"
+       style="background:#fff; border-radius:12px; box-shadow:0 1px 6px rgba(0,0,0,0.06);">
+    <div class="d-flex align-items-center gap-2 text-muted small">
+      <i class="bi bi-clock-history text-primary"></i>
+      <span>借用记录实时保存</span>
+    </div>
+    <div class="vr"></div>
+    <div class="d-flex align-items-center gap-2 text-muted small">
+      <i class="bi bi-bell text-warning"></i>
+      <span>超期自动提醒</span>
+    </div>
+    <div class="vr"></div>
+    <div class="d-flex align-items-center gap-2 text-muted small">
+      <i class="bi bi-wifi text-success"></i>
+      <span>支持远程访问</span>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=LabToolKiosk
+Comment=实验室工具借还登记终端 - 触摸屏全屏模式
+Exec=chromium-browser --kiosk --incognito --disable-infobars --no-first-run --disable-session-crashed-bubble http://localhost:5000
+X-GNOME-Autostart-enabled=true

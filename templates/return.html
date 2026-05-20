@@ -1,0 +1,190 @@
+{% extends "base.html" %}
+{% block title %}归还工具 - 实验室工具借还系统{% endblock %}
+
+{% block content %}
+<!-- 页面标题 -->
+<div class="page-header">
+  <i class="bi bi-box-arrow-up page-icon"></i>
+  <div>
+    <h2>归还工具</h2>
+    <p>输入学号、姓名或工具名称，查询您的未归还记录并提交归还申请</p>
+  </div>
+  <a href="{{ url_for('index') }}" class="btn btn-outline-secondary btn-sm ms-auto">
+    <i class="bi bi-arrow-left me-1"></i>返回首页
+  </a>
+</div>
+
+<div class="row g-4">
+
+  <!-- 查询区 -->
+  <div class="col-12 col-lg-4">
+    <div class="card-custom p-0">
+      <div class="card-header-custom">
+        <i class="bi bi-search"></i> 第一步：查询借用记录
+      </div>
+      <div class="p-4">
+        <form method="GET" action="{{ url_for('return_tool') }}">
+          <div class="mb-3">
+            <label class="form-label">查询方式</label>
+            <select name="query_type" class="form-select" id="queryType" onchange="updatePlaceholder()">
+              <option value="student_id" {% if query_type=='student_id' %}selected{% endif %}>按学号查询</option>
+              <option value="name"       {% if query_type=='name'       %}selected{% endif %}>按姓名查询</option>
+              <option value="tool_name"  {% if query_type=='tool_name'  %}selected{% endif %}>按工具名称查询</option>
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">查询内容 <span class="text-danger">*</span></label>
+            <input type="text" name="query_value" id="queryInput"
+                   class="form-control"
+                   placeholder="请输入学号"
+                   value="{{ query_value or '' }}" required>
+          </div>
+          <button type="submit" class="btn btn-primary-custom w-100">
+            <i class="bi bi-search me-1"></i>查询
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- 提示 -->
+    <div class="mt-3 p-3 rounded" style="background:#FFF7ED; border:1px solid #FED7AA;">
+      <div class="d-flex gap-2">
+        <i class="bi bi-lightbulb-fill text-warning mt-1"></i>
+        <div class="small text-muted">
+          <strong>温馨提示：</strong><br>
+          请输入学号、姓名或工具名称进行查询；<br>
+          提交归还申请后，需等待管理员审核确认才算完成归还。
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 结果区 -->
+  <div class="col-12 col-lg-8">
+    {% if searched %}
+      {% if records %}
+        <div class="card-custom p-0">
+          <div class="card-header-custom">
+            <i class="bi bi-list-ul"></i>
+            第二步：选择要归还的工具并提交申请
+            <span class="badge bg-primary ms-2">共 {{ records|length }} 条记录</span>
+          </div>
+          <div class="p-4">
+            <form method="POST" action="{{ url_for('return_tool') }}">
+              <input type="hidden" name="query_type"  value="{{ query_type }}">
+              <input type="hidden" name="query_value" value="{{ query_value }}">
+
+              <div class="d-flex flex-column gap-3" id="returnList">
+                {% for r in records %}
+                <div class="return-item-card p-3 rounded"
+                     style="border: 2px solid #E5EAE8; background:#fff; cursor:pointer;"
+                     onclick="selectRecord(this, {{ r.id }})">
+                  <div class="form-check d-flex align-items-start gap-3">
+                    <input class="form-check-input mt-1" type="checkbox"
+                           name="record_ids" value="{{ r.id }}"
+                           id="rec_{{ r.id }}" style="width:20px;height:20px;accent-color:var(--primary);">
+                    <label class="form-check-label flex-grow-1" for="rec_{{ r.id }}">
+                      <div class="d-flex justify-content-between align-items-start mb-2">
+                        <div>
+                          <span class="fw-bold fs-6">{{ r.tool_name }}
+                            {% if r.borrow_count > 1 %}<small class="text-muted">×{{ r.borrow_count }}</small>{% endif %}
+                          </span>
+                        </div>
+                        {% if r.status == 'pending' %}
+                          <span class="badge-status badge-pending">待审核</span>
+                        {% elif r.is_overdue %}
+                          <span class="badge-status badge-overdue">超期未还</span>
+                        {% else %}
+                          <span class="badge-status badge-active">借用中</span>
+                        {% endif %}
+                      </div>
+                      <div class="row g-2 small text-muted">
+                        <div class="col-6">
+                          <i class="bi bi-calendar-event me-1"></i>
+                          借用时间：{{ r.borrow_time }}
+                        </div>
+                        <div class="col-6 {% if r.is_overdue %}text-danger fw-bold{% endif %}">
+                          <i class="bi bi-calendar-x me-1"></i>
+                          预计归还：{{ r.expected_return }}
+                        </div>
+                        <div class="col-6">
+                          <i class="bi bi-hash me-1"></i>
+                          记录编号：#{{ r.id }}
+                        </div>
+                        <div class="col-6">
+                          <i class="bi bi-person me-1"></i>
+                          借用人：{{ r.name }}
+                        </div>
+                      </div>
+                      {% if r.is_overdue %}
+                      <div class="mt-2 small text-danger">
+                        <i class="bi bi-exclamation-circle me-1"></i>
+                        已超过预计归还时间，请尽快归还！
+                      </div>
+                      {% endif %}
+                    </label>
+                  </div>
+                </div>
+                {% endfor %}
+              </div>
+
+              <div class="mt-4 d-flex gap-3 justify-content-center">
+                <button type="submit" class="btn btn-primary-custom btn-lg px-5"
+                        style="background:var(--primary); border-color:var(--primary);">
+                  <i class="bi bi-check-circle me-2"></i>提交归还申请
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+      {% else %}
+        <!-- 无记录 -->
+        <div class="card-custom p-5 text-center">
+          <i class="bi bi-inbox fs-1 text-muted d-block mb-3"></i>
+          <h5 class="text-muted">未查询到相关记录</h5>
+          <p class="text-muted small">
+            该 {{ query_type_label }} 下暂无未归还的工具，<br>
+            请确认输入是否正确，或联系管理员。
+          </p>
+        </div>
+      {% endif %}
+
+    {% else %}
+      <!-- 未查询状态 -->
+      <div class="card-custom p-5 text-center"
+           style="border: 2px dashed #D1D5DB; background: #FAFAFA;">
+        <i class="bi bi-arrow-left-circle fs-1 text-muted d-block mb-3"></i>
+        <h5 class="text-muted">请在左侧输入信息进行查询</h5>
+        <p class="text-muted small">查询到借用记录后，选择要归还的工具并点击确认</p>
+      </div>
+    {% endif %}
+  </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  const placeholders = {
+    'student_id': '请输入学号',
+    'name':       '请输入姓名',
+    'tool_name':  '请输入工具名称（如：万用表）'
+  };
+
+  function updatePlaceholder() {
+    const sel = document.getElementById('queryType').value;
+    document.getElementById('queryInput').placeholder = placeholders[sel] || '请输入查询内容';
+  }
+
+  function selectRecord(card, id) {
+    const cb = document.getElementById('rec_' + id);
+    cb.checked = !cb.checked;
+    card.style.borderColor = cb.checked ? 'var(--primary)' : '#E5EAE8';
+    card.style.background   = cb.checked ? 'var(--primary-light)' : '#fff';
+  }
+
+  // 初始化 placeholder
+  updatePlaceholder();
+</script>
+{% endblock %}

@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+{% block title %}借用工具 - 实验室工具借还系统{% endblock %}
+
+{% block content %}
+<!-- 页面标题 -->
+<div class="page-header">
+  <i class="bi bi-box-arrow-in-down page-icon"></i>
+  <div>
+    <h2>借用工具</h2>
+    <p>请填写个人信息，选择工具，并填写预计归还时间</p>
+  </div>
+  <a href="{{ url_for('index') }}" class="btn btn-outline-secondary btn-sm ms-auto">
+    <i class="bi bi-arrow-left me-1"></i>返回首页
+  </a>
+</div>
+
+<form method="POST" action="{{ url_for('borrow') }}" id="borrowForm">
+
+  <div class="row g-4">
+
+    <!-- 左列: 个人信息 -->
+    <div class="col-12 col-lg-5">
+      <div class="card-custom p-0">
+        <div class="card-header-custom">
+          <i class="bi bi-person-fill"></i> 第一步：填写个人信息
+        </div>
+        <div class="p-4">
+          <div class="mb-3">
+            <label class="form-label">学号 <span class="text-danger">*</span></label>
+            <input type="text" name="student_id" class="form-control"
+                   placeholder="请输入学号" required
+                   value="{{ form_data.student_id if form_data else '' }}">
+          </div>
+          <div class="mb-3">
+            <label class="form-label">姓名 <span class="text-danger">*</span></label>
+            <input type="text" name="name" class="form-control"
+                   placeholder="请输入姓名" required
+                   value="{{ form_data.name if form_data else '' }}">
+          </div>
+          <div class="mb-3">
+            <label class="form-label">手机号 <span class="text-danger">*</span></label>
+            <input type="tel" name="phone" class="form-control"
+                   placeholder="请输入手机号" required
+                   pattern="[0-9]{11}" maxlength="11"
+                   value="{{ form_data.phone if form_data else '' }}">
+            <div class="form-text">请输入11位手机号码</div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">QQ号 <span class="text-danger">*</span></label>
+            <input type="text" name="qq" class="form-control"
+                   placeholder="请输入QQ号" required
+                   value="{{ form_data.qq if form_data else '' }}">
+          </div>
+          <div class="mb-3">
+            <label class="form-label">借用数量 <span class="text-danger">*</span></label>
+            <input type="number" name="borrow_count" id="borrowCount" class="form-control"
+                   value="1" min="1" max="1" required>
+            <div class="form-text" id="borrowCountHint">当前最多可借 1 台</div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">预计归还时间 <span class="text-danger">*</span></label>
+            <input type="date" name="expected_return" class="form-control" required
+                   min="{{ today_str }}"
+                   value="{{ form_data.expected_return if form_data else '' }}">
+            <div class="form-text">请选择预计归还的日期</div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">备注说明（可选）</label>
+            <textarea name="note" class="form-control" rows="2"
+                      placeholder="如有特殊用途可在此说明...">{{ form_data.note if form_data else '' }}</textarea>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 右列: 选择工具 -->
+    <div class="col-12 col-lg-7">
+      <div class="card-custom p-0">
+        <div class="card-header-custom">
+          <i class="bi bi-wrench"></i> 第二步：选择要借用的工具
+        </div>
+        <div class="p-4">
+          {% if tools %}
+            <div class="mb-3">
+              <input type="text" id="toolSearch" class="form-control"
+                     placeholder="🔍 搜索工具名称或编号...">
+            </div>
+            <div class="row g-3" id="toolList" style="max-height: 460px; overflow-y: auto; padding-right: 4px;">
+              {% for tool in tools %}
+              <div class="col-12 col-sm-6 tool-item" data-name="{{ tool.name }}" data-available="{{ tool.available }}">
+                <label class="tool-select-card d-block" for="tool_{{ tool.id }}">
+                  <input type="radio" name="tool_id" id="tool_{{ tool.id }}"
+                         value="{{ tool.id }}" required>
+                  <div class="d-flex justify-content-between align-items-start mb-1">
+                    <div class="tool-name">{{ tool.name }}</div>
+                    <span class="badge-status badge-available ms-1">
+                      可借 {{ tool.available }}/{{ tool.quantity }}
+                    </span>
+                  </div>
+                  <div class="tool-meta">
+                    <i class="bi bi-tag me-1"></i>类别：{{ tool.category }}
+                  </div>
+                  {% if tool.note %}
+                  <div class="tool-meta">
+                    <i class="bi bi-chat-left-text me-1"></i>{{ tool.note }}
+                  </div>
+                  {% endif %}
+                </label>
+              </div>
+              {% endfor %}
+            </div>
+            <div id="noResult" class="text-center text-muted py-3 d-none">
+              <i class="bi bi-search fs-4 d-block mb-1"></i>未找到匹配的工具
+            </div>
+          {% else %}
+            <div class="text-center text-muted py-5">
+              <i class="bi bi-inbox fs-1 d-block mb-2"></i>
+              <div>暂无可借工具</div>
+              <div class="small mt-1">所有工具均已借出或不可用</div>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- 提交按钮 -->
+  {% if tools %}
+  <div class="mt-4 text-center">
+    <button type="submit" class="btn btn-primary-custom btn-lg px-5"
+            style="background:var(--primary); border-color:var(--primary);">
+      <i class="bi bi-check-circle me-2"></i>确认借用
+    </button>
+    <a href="{{ url_for('index') }}" class="btn btn-outline-secondary btn-lg px-4 ms-3">
+      取消
+    </a>
+  </div>
+  {% endif %}
+
+</form>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  // 工具搜索过滤
+  document.getElementById('toolSearch').addEventListener('input', function() {
+    const kw = this.value.trim().toLowerCase();
+    const items = document.querySelectorAll('.tool-item');
+    let visCount = 0;
+    items.forEach(item => {
+      const name = item.dataset.name.toLowerCase();
+      const show = !kw || name.includes(kw);
+      item.style.display = show ? '' : 'none';
+      if (show) visCount++;
+    });
+    document.getElementById('noResult').classList.toggle('d-none', visCount > 0);
+  });
+
+  // 点击卡片时选中 radio，并更新可借数量
+  document.querySelectorAll('.tool-select-card').forEach(card => {
+    const radio = card.querySelector('input[type="radio"]');
+    card.addEventListener('click', function() {
+      document.querySelectorAll('.tool-select-card').forEach(c => c.classList.remove('selected'));
+      this.classList.add('selected');
+      updateBorrowCount(radio);
+    });
+    // 页面加载时如果已选中
+    if (radio.checked) updateBorrowCount(radio);
+  });
+
+  function updateBorrowCount(radio) {
+    const card = radio.closest('.tool-item');
+    const avail = parseInt(card.dataset.available) || 1;
+    const input = document.getElementById('borrowCount');
+    const hint = document.getElementById('borrowCountHint');
+    input.max = avail;
+    input.value = Math.min(input.value, avail);
+    hint.textContent = '当前最多可借 ' + avail + ' 台';
+  }
+</script>
+{% endblock %}
