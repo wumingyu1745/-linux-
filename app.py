@@ -10,7 +10,7 @@ from flask import (Flask, render_template, request, redirect,
                    url_for, session, flash, g)
 from notify import (borrow_request_notify, borrow_approved_notify, borrow_rejected_notify,
                     return_request_notify, return_approved_notify, return_rejected_notify,
-                    overdue_notify, list_groups)
+                    overdue_notify)
 
 app = Flask(__name__)
 app.secret_key = 'lab_tool_system_secret_2024'  # 用于 session 加密，可自行修改
@@ -834,28 +834,6 @@ def admin_records():
                            stats=stats,
                            filter_type=filter_type,
                            filters=filters)
-
-
-# ============================================================
-# QQ 机器人管理接口
-# ============================================================
-
-@app.route('/admin/qq-groups')
-def admin_qq_groups():
-    """查看机器人加入的群聊，获取 group_id（QQ群号）"""
-    redir = require_admin()
-    if redir:
-        return redir
-    groups = list_groups()
-    if not groups:
-        return '<h3>未找到群聊</h3><p>请确保 NapCat 已运行且 QQ 已登录并加入群聊</p>'
-    html = '<h3>机器人已加入的群聊</h3><ul>'
-    for g in groups:
-        gid = g.get('group_id', '未知')
-        gname = g.get('group_name', '未知')
-        html += f'<li>群名: {gname} | 群号: <code>{gid}</code></li>'
-    html += '</ul><p>把 <code>group_id</code>（QQ群号）填入 config.json 的 group_id 字段，并把 enabled 设为 true</p>'
-    return html
 
 
 # ============================================================
