@@ -2,19 +2,15 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
   <title>{% block title %}实验室工具借还系统{% endblock %}</title>
-  <!-- Bootstrap 5 (国内 CDN) -->
-  <link rel="stylesheet" href="https://cdn.bootcdn.net/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css">
-  <!-- Bootstrap Icons (国内 CDN) -->
-  <link rel="stylesheet" href="https://cdn.bootcdn.net/ajax/libs/bootstrap-icons/1.11.0/font/bootstrap-icons.css">
-  <!-- 自定义样式 -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/bootstrap.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/bootstrap-icons.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
   {% block extra_css %}{% endblock %}
 </head>
 <body>
 
-  <!-- 顶部导航栏 -->
   <nav class="navbar navbar-dark navbar-custom">
     <div class="container-fluid px-4">
       <a class="navbar-brand d-flex align-items-center gap-2" href="{{ url_for('index') }}">
@@ -23,36 +19,24 @@
       </a>
       <div class="d-flex align-items-center gap-3">
         {% if session.get('admin') %}
-          <span class="text-white-50 small">
-            <i class="bi bi-person-check me-1"></i>管理员已登录
-          </span>
-          <a href="{{ url_for('admin_logout') }}" class="btn btn-outline-light btn-sm">
-            <i class="bi bi-box-arrow-right me-1"></i>退出
-          </a>
+          <span class="text-white-50 small"><i class="bi bi-person-check me-1"></i>管理员已登录</span>
+          <a href="{{ url_for('admin_logout') }}" class="btn btn-outline-light btn-sm"><i class="bi bi-box-arrow-right me-1"></i>退出</a>
         {% else %}
-          <a href="{{ url_for('admin_login') }}" class="btn btn-outline-light btn-sm">
-            <i class="bi bi-shield-lock me-1"></i>管理员入口
-          </a>
+          <a href="{{ url_for('admin_login') }}" class="btn btn-outline-light btn-sm"><i class="bi bi-shield-lock me-1"></i>管理员入口</a>
         {% endif %}
       </div>
     </div>
   </nav>
 
-  <!-- 消息提示 (Flash Messages) -->
   <div class="container-fluid px-4 mt-3">
     {% with messages = get_flashed_messages(with_categories=true) %}
       {% if messages %}
         {% for category, message in messages %}
           <div class="alert alert-{{ category }} alert-dismissible fade show d-flex align-items-center gap-2" role="alert">
-            {% if category == 'success' %}
-              <i class="bi bi-check-circle-fill fs-5"></i>
-            {% elif category == 'danger' %}
-              <i class="bi bi-x-circle-fill fs-5"></i>
-            {% elif category == 'warning' %}
-              <i class="bi bi-exclamation-triangle-fill fs-5"></i>
-            {% else %}
-              <i class="bi bi-info-circle-fill fs-5"></i>
-            {% endif %}
+            {% if category == 'success' %}<i class="bi bi-check-circle-fill fs-5"></i>
+            {% elif category == 'danger' %}<i class="bi bi-x-circle-fill fs-5"></i>
+            {% elif category == 'warning' %}<i class="bi bi-exclamation-triangle-fill fs-5"></i>
+            {% else %}<i class="bi bi-info-circle-fill fs-5"></i>{% endif %}
             <span>{{ message }}</span>
             <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert"></button>
           </div>
@@ -61,21 +45,539 @@
     {% endwith %}
   </div>
 
-  <!-- 主体内容区 -->
-  <main class="container-fluid px-4 py-3">
+  <main class="container-fluid px-4 py-3" style="padding-bottom:80px;">
     {% block content %}{% endblock %}
   </main>
 
-  <!-- 底部 -->
   <footer class="footer-custom mt-auto py-3 text-center">
-    <span class="text-muted small">
-      <i class="bi bi-building me-1"></i>实验室工具借还管理系统 &nbsp;|&nbsp; 
-      如有问题请联系实验室管理员
-    </span>
+    <span class="text-muted small"><i class="bi bi-building me-1"></i>实验室工具借还管理系统 &nbsp;|&nbsp; 如有问题请联系实验室管理员</span>
   </footer>
 
-  <!-- Bootstrap JS (国内 CDN) -->
-  <script src="https://cdn.bootcdn.net/ajax/libs/bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
+  <script src="{{ url_for('static', filename='js/bootstrap.bundle.min.js') }}"></script>
+
+  <!-- 虚拟键盘 -->
+  <button onclick="VK.open()" style="position:fixed;bottom:18px;right:18px;z-index:99998;width:56px;height:56px;border-radius:50%;background:#1a73e8;color:#fff;border:none;font-size:26px;box-shadow:0 4px 16px rgba(0,0,0,0.5);cursor:pointer;touch-action:manipulation;">⌨</button>
+
+  <div id="vk" ontouchstart="event.stopPropagation()" onmousedown="event.preventDefault()" style="display:none;position:fixed;bottom:0;left:0;right:0;z-index:99999;background:#2c2c2c;border-top:3px solid #1a73e8;padding:6px 4px 4px;font-family:'Microsoft YaHei',sans-serif;">
+    <div id="vk-py" style="display:none;height:26px;line-height:26px;color:#ffeb3b;font-size:15px;padding:0 8px;margin-bottom:4px;background:#3a3a3a;border-radius:4px;"></div>
+    <div id="vk-cd" style="display:none;max-height:80px;overflow-y:auto;overflow-x:hidden;padding:2px 4px;margin-bottom:4px;background:#3a3a3a;border-radius:6px;"></div>
+    <div id="vk-ks"></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:4px 4px 0;">
+      <select id="vk-md" ontouchstart="event.stopPropagation()" onchange="VK.switchMode(this.value)" style="background:#444;color:#fff;border:none;padding:5px 10px;border-radius:4px;font-size:14px;">
+        <option value="num">数字</option><option value="en">英文</option><option value="py">拼音</option>
+      </select>
+      <button onclick="VK.close()" style="background:#d32f2f;color:#fff;border:none;padding:5px 16px;border-radius:4px;font-size:14px;touch-action:manipulation;">关闭键盘</button>
+    </div>
+  </div>
+
+  <style>
+  .vk-k{transition:transform 0.05s;}
+  .vk-k:active{filter:brightness(1.5);transform:scale(0.93);}
+  .vk-c{transition:transform 0.05s;}
+  .vk-c:active{filter:brightness(1.3);}
+  </style>
+
+  <script>
+  var VK = (function(){
+    var inp=null, md='num', py='', on=false;
+
+    var LO={
+      num:[['1','2','3','4','5','6','7','8','9','0'],['-','/',':',';','(',')','@','.','?','!'],['#','$','%','&','*','+','=','_','~','⌫'],['空格','拼音','ABC','关闭']],
+      en:[['q','w','e','r','t','y','u','i','o','p'],['a','s','d','f','g','h','j','k','l'],['⇧','z','x','c','v','b','n','m','⌫'],['空格','123','拼音','关闭']],
+      py:[['q','w','e','r','t','y','u','i','o','p'],['a','s','d','f','g','h','j','k','l'],['⇧','z','x','c','v','b','n','m','⌫'],['空格','123','ABC','关闭']]
+    };
+
+    var PY={'a':'阿啊锕吖嗄腌',
+'ai':'爱矮挨艾哀癌碍蔼埃隘暧皑霭',
+'an':'安按暗案岸俺氨鞍黯谙铵庵鹌',
+'ang':'昂肮盎',
+'ao':'奥傲澳熬凹袄敖拗懊翱鳌坳遨',
+'ba':'把吧八爸巴拔霸罢坝扒疤芭靶笆耙跋鲅',
+'bai':'白百败拜摆柏稗捭',
+'ban':'班半版办般板搬扮伴瓣拌绊坂斑颁舨',
+'bang':'帮棒绑傍磅榜膀蚌谤镑浜',
+'bao':'报包保宝暴薄爆抱饱胞鲍堡苞雹豹褒煲鸨',
+'bei':'被北备背杯辈碑悲卑贝倍钡惫焙蓓悖',
+'ben':'本奔笨苯畚坌',
+'beng':'蹦崩泵绷甭迸蚌',
+'bi':'比必笔毕闭逼鼻彼壁避碧臂蔽币弊璧泌匕弼婢俾',
+'bian':'边变便编遍辩鞭扁卞贬辫匾汴砭煸',
+'biao':'表标彪膘镖飙裱鰾',
+'bie':'别憋鳖蹩',
+'bin':'宾滨彬斌濒鬓殡摈膑',
+'bing':'并病冰兵饼丙柄秉炳禀邴摒',
+'bo':'波播拨博伯薄勃剥驳帛泊铂脖菠舶搏箔帛趵',
+'bu':'不部步布补捕卜簿怖埠卟逋钚',
+'ca':'擦嚓',
+'cai':'才菜采财材彩裁猜蔡踩睬',
+'can':'参残惨餐灿蚕惭璨孱',
+'cang':'藏仓舱苍沧',
+'cao':'草操曹槽糙嘈漕螬',
+'ce':'测策侧册厕恻',
+'cen':'岑涔',
+'ceng':'层曾蹭嶒',
+'cha':'查差茶察插叉刹诧岔搽碴喳',
+'chai':'拆柴豺侪钗',
+'chan':'产缠禅蝉铲阐颤掺馋谗婵潺蟾冁',
+'chang':'长常场厂唱尝偿昌畅敞肠倡猖娼氅昶',
+'chao':'超朝潮炒抄吵巢钞嘲晁焯',
+'che':'车彻撤扯澈掣坼',
+'chen':'陈沉晨臣辰称趁衬尘沈忱郴谶',
+'cheng':'成城程称承诚盛乘惩呈撑澄秤逞骋枨瞠',
+'chi':'吃持尺迟池赤齿斥驰翅耻炽饬墀茌叱',
+'chong':'重冲充崇虫宠憧铳艟',
+'chou':'抽愁仇筹丑酬稠绸臭畴踌俦',
+'chu':'出处初除楚础储触畜厨锄雏矗搐褚滁躇',
+'chuai':'揣啜踹',
+'chuan':'传船穿川串喘舛椽遄',
+'chuang':'窗床创闯疮怆',
+'chui':'吹垂锤炊捶陲槌',
+'chun':'春纯唇醇蠢淳椿蝽',
+'ci':'此次词辞刺瓷慈磁雌赐伺疵',
+'cong':'从丛匆聪葱囱淙骢',
+'cou':'凑辏腠',
+'cu':'促粗醋簇猝蹙蹴',
+'cuan':'窜蹿攒篡汆',
+'cui':'催脆翠崔摧萃粹璀瘁淬',
+'cun':'存村寸忖皴',
+'cuo':'错措挫搓撮磋蹉痤',
+'da':'大打达答搭瘩沓笪鞑',
+'dai':'带代待袋戴呆逮贷怠黛殆迨傣',
+'dan':'但单蛋担弹淡胆旦诞丹氮耽惮澹眈疸',
+'dang':'当党档荡挡宕砀铛裆',
+'dao':'到道导倒刀稻岛盗蹈悼捣叨焘',
+'de':'的得德锝',
+'deng':'等登灯邓凳瞪蹬噔戥',
+'di':'地第低底敌弟滴递帝抵迪笛堤狄涤缔嘀羝柢',
+'dian':'点电店典殿垫奠巅甸碘踮佃玷惦淀靛',
+'diao':'调掉雕吊钓刁貂碉铫',
+'die':'跌叠碟爹蝶谍迭喋牒耋',
+'ding':'定顶丁订叮盯钉鼎锭碇',
+'diu':'丢铥',
+'dong':'动东冬董懂洞栋冻侗恫胴氡',
+'dou':'都斗豆抖逗兜窦陡痘蔸蚪',
+'du':'读度都独杜堵肚赌督毒渡睹妒渎笃',
+'duan':'断段短端锻缎椴煅',
+'dui':'对队堆兑敦怼碓',
+'dun':'顿盾吨蹲敦墩遁钝沌炖盹',
+'duo':'多夺朵躲堕舵惰踱剁垛咄',
+'e':'额俄恶饿鹅扼厄遏鄂讹蛾愕颚噩谔',
+'en':'恩摁',
+'er':'而二儿尔耳贰饵洱迩铒',
+'fa':'发法罚乏伐阀筏砝垡',
+'fan':'反饭范翻犯凡繁泛烦返番贩帆樊矾蕃幡梵',
+'fang':'方放房防访仿坊纺芳肪妨舫鲂',
+'fei':'非飞费肥废匪肺菲沸绯诽斐翡霏扉',
+'fen':'分份纷奋粉愤坟芬焚吩氛汾酚忿棼',
+'feng':'风丰封冯奉凤峰锋蜂疯缝枫逢讽烽枫酆',
+'fo':'佛',
+'fou':'否缶',
+'fu':'夫父服副福富傅妇付府复浮负附伏辅腐覆幅扶符抚赴赋芙釜腑阜咐孵俘芙涪',
+'ga':'嘎尬尕噶',
+'gai':'该改盖概钙丐溉赅陔',
+'gan':'感干敢赶肝甘杆尴竿柑赣泔坩苷',
+'gang':'刚钢港岗纲杠缸冈肛罡',
+'gao':'高搞告稿糕膏羔睾槔',
+'ge':'个各歌革格哥隔戈割葛阁搁鸽胳疙咯',
+'gei':'给',
+'gen':'根跟亘茛',
+'geng':'更耕庚耿梗羹哽',
+'gong':'工公共供功攻宫巩恭弓拱汞龚肱',
+'gou':'够狗购构沟勾苟钩篝佝诟',
+'gu':'古故顾股骨鼓谷估姑孤雇菇辜箍蛊汩',
+'gua':'挂瓜刮寡卦呱剐',
+'guai':'怪拐乖掴',
+'guan':'关管观官馆冠惯灌贯棺罐莞倌鳏',
+'guang':'光广逛咣犷',
+'gui':'归贵鬼桂柜规轨跪硅龟瑰癸圭诡刽',
+'gun':'滚棍辊衮',
+'guo':'国过果郭锅裹聒涡椁',
+'ha':'哈蛤铪',
+'hai':'还海害孩骇亥嗨氦胲醢',
+'han':'汉韩寒喊含函旱汗翰涵罕焊撼捍悍酣晗瀚颔菡',
+'hang':'行航杭夯绗',
+'hao':'好号毫豪耗浩郝壕嚎貉嗥濠',
+'he':'和何合喝河贺核盒荷鹤赫褐壑阂涸劾颌',
+'hei':'黑嘿',
+'hen':'很狠恨痕佷',
+'heng':'横恒衡哼亨桁珩',
+'hong':'红宏洪鸿虹轰哄弘烘泓蕻',
+'hou':'后候厚侯喉猴吼逅瘊篌',
+'hu':'胡湖户呼虎互护忽糊壶狐沪瑚唬浒怙祜',
+'hua':'化话花华划画滑哗桦猾砉铧',
+'huai':'坏怀淮徊槐踝',
+'huan':'还换环欢缓患幻唤焕宦焕痪鬟桓寰',
+'huang':'黄皇慌煌凰晃恍谎簧蝗璜潢徨遑',
+'hui':'回会汇灰惠毁挥辉绘慧恢贿晦秽诲荟',
+'hun':'混婚魂浑昏荤阍诨',
+'huo':'活火或货获伙祸霍惑豁嚯',
+'ji':'几机记计及基级即己集急济际击技季既纪继激积极鸡吉迹寄疾籍辑寂脊唧姬羁',
+'jia':'家加假价架甲佳驾嫁贾稼颊钾瘕',
+'jian':'见件间建检简坚减渐剑健践鉴键箭舰拣捡煎肩兼监柬碱俭笺翦',
+'jiang':'将江讲蒋降奖疆浆匠酱僵姜桨绛犟',
+'jiao':'教交较角叫脚觉焦娇郊骄搅轿礁佼侥剿',
+'jie':'接结姐解界借介阶节街截揭杰洁届皆劫竭戒睫桀',
+'jin':'进金近今尽紧仅劲禁锦筋晋巾浸襟靳',
+'jing':'经京精景静境警竟镜净竞敬径惊睛井晶茎璟',
+'jiong':'窘炯迥',
+'jiu':'就九久旧救酒纠舅韭臼灸咎鸠赳',
+'ju':'据具剧局举句距聚巨拒俱惧菊驹鞠矩飓龃',
+'juan':'卷捐娟倦绢眷隽鹃涓',
+'jue':'决觉绝角掘爵诀崛撅獗珏',
+'jun':'军均俊菌君峻竣骏筠',
+'ka':'卡咖喀咔',
+'kai':'开凯慨楷恺揩锴',
+'kan':'看刊砍堪坎侃槛龛',
+'kang':'抗康慷扛炕亢伉',
+'kao':'考靠烤拷犒铐',
+'ke':'可科克客刻课颗壳渴柯呵磕苛恪髁珂窠',
+'ken':'肯恳垦啃龈',
+'keng':'坑铿',
+'kong':'空孔控恐崆倥',
+'kou':'口扣抠寇叩蔻',
+'ku':'苦哭库酷枯裤窟骷',
+'kua':'跨夸垮挎侉',
+'kuai':'快块筷会侩脍蒯',
+'kuan':'款宽髋',
+'kuang':'况矿框狂旷眶筐匡诳邝',
+'kui':'亏葵愧魁溃盔窥馈逵睽',
+'kun':'困昆捆坤鲲琨',
+'kuo':'扩括阔廓蛞',
+'la':'拉啦辣蜡腊喇剌',
+'lai':'来赖莱睐癞籁赉',
+'lan':'蓝兰栏拦篮懒烂览滥澜榄斓罱',
+'lang':'浪郎狼朗廊榔螂琅莨',
+'lao':'老劳牢捞佬姥唠涝烙酪',
+'le':'了乐勒仂',
+'lei':'类累泪雷蕾磊垒肋擂镭羸耒',
+'leng':'冷棱楞',
+'li':'李里力理利立例离历黎丽礼粒厉莉梨隶璃俐痢狸篱',
+'lian':'连联练脸恋炼链莲廉帘镰敛涟琏裢',
+'liang':'两梁亮良量凉粮晾辆粱踉莨',
+'liao':'了料聊疗辽撩廖僚寥潦燎',
+'lie':'列烈裂猎劣咧冽趔',
+'lin':'林临邻淋琳霖磷鳞凛蔺嶙',
+'ling':'另令领零灵玲凌铃陵岭龄伶羚绫',
+'liu':'六刘流留柳溜硫瘤琉浏镏',
+'long':'龙弄笼隆拢聋陇珑窿癃',
+'lou':'楼漏露搂娄篓偻蝼',
+'lu':'路录陆露炉鲁卢鹿芦庐颅戮赂鹭',
+'luan':'乱卵峦孪滦銮',
+'lun':'论轮伦仑沦纶囵',
+'luo':'罗落洛络骆裸骡逻烙锣',
+'lv':'吕绿铝旅率律滤氯履侣缕',
+'ma':'马吗妈麻码骂嘛蚂玛蟆',
+'mai':'买迈卖麦埋脉霾劢',
+'man':'满慢漫曼蛮馒瞒蔓幔',
+'mang':'忙盲芒茫莽氓硭',
+'mao':'毛猫贸冒帽矛貌茅锚卯耄',
+'me':'么',
+'mei':'没每美妹梅媒煤眉霉镁玫魅寐莓',
+'men':'门们闷扪',
+'meng':'孟梦猛盟蒙萌锰朦',
+'mi':'米密迷秘觅蜜谜眯弥靡泌糜',
+'mian':'面免棉眠绵缅勉冕娩沔',
+'miao':'描秒妙苗庙瞄渺藐淼',
+'mie':'灭蔑乜咩',
+'min':'民敏闽悯皿抿泯',
+'ming':'明名命鸣铭冥暝酩',
+'miu':'谬缪',
+'mo':'没模磨莫末摸魔默墨漠沫寞抹摹茉蓦',
+'mou':'某谋牟眸缪',
+'mu':'目木母穆幕牧墓慕暮亩沐牡睦',
+'na':'那拿哪纳娜呐纳捺',
+'nai':'乃奶耐奈氖鼐',
+'nan':'男南难楠喃囡',
+'nang':'囊囔馕',
+'nao':'脑闹恼挠瑙铙',
+'ne':'呢讷',
+'nei':'内那馁',
+'nen':'嫩恁',
+'neng':'能',
+'ni':'你尼泥拟妮逆倪匿腻霓昵',
+'nian':'年念碾捻蔫粘廿',
+'niang':'娘酿',
+'niao':'鸟尿袅',
+'nie':'捏聂镍孽涅蹑啮',
+'nin':'您',
+'ning':'宁凝拧狞柠咛',
+'niu':'牛纽扭妞钮拗',
+'nong':'农弄浓脓侬',
+'nu':'努怒奴弩驽',
+'nuan':'暖',
+'nuo':'诺挪懦糯掿',
+'nv':'女钕恧',
+'o':'哦噢',
+'ou':'欧偶呕殴藕',
+'pa':'怕爬帕趴琶葩杷',
+'pai':'排牌派拍徘湃俳',
+'pan':'盘判潘盼攀叛畔磐爿',
+'pang':'旁胖庞彷磅螃滂',
+'pao':'跑炮抛泡刨袍匏',
+'pei':'配培陪赔佩沛裴霈',
+'pen':'喷盆湓',
+'peng':'彭碰棚朋蓬膨鹏篷捧抨硼澎',
+'pi':'批皮篇披脾匹劈否啤僻痞霹丕',
+'pian':'片便篇偏骗翩骈',
+'piao':'票飘漂瓢剽缥',
+'pie':'撇瞥氕',
+'pin':'品频拼贫聘苹颦',
+'ping':'平评瓶凭屏萍苹坪',
+'po':'破波坡婆泼迫珀魄颇叵',
+'pu':'普铺扑朴葡仆曝蒲谱瀑圃莆',
+'qi':'起其期气七器齐奇企启骑弃旗岂汽漆妻戚凄祈麒',
+'qia':'卡恰洽掐葜',
+'qian':'前千钱签牵浅欠潜迁遣铅谦芊黔歉堑',
+'qiang':'强墙枪抢腔呛锵跄戕',
+'qiao':'桥巧敲乔悄瞧壳侨窍翘峭俏撬跷',
+'qie':'且切窃妾茄怯锲',
+'qin':'秦亲勤琴侵寝芹擒钦沁覃',
+'qing':'请清青情轻庆倾晴卿氢蜻',
+'qiong':'穷琼穹邛',
+'qiu':'求球秋邱丘囚酋裘鳅虬',
+'qu':'去取区曲趣屈驱渠娶趋躯黢',
+'quan':'全权泉拳劝圈犬券颧筌',
+'que':'却确缺雀鹊瘸榷阕',
+'qun':'群裙逡',
+'ran':'然染燃冉苒',
+'rang':'让壤嚷攘禳',
+'rao':'绕扰饶娆',
+'re':'热惹喏',
+'ren':'人任认忍仁韧刃纫荏',
+'reng':'仍扔',
+'ri':'日',
+'rong':'容荣融蓉溶戎绒冗茸嵘',
+'rou':'肉柔揉蹂糅',
+'ru':'如入儒乳汝辱蠕孺',
+'ruan':'软阮朊',
+'rui':'瑞锐睿芮蚋',
+'run':'润闰',
+'ruo':'若弱箬',
+'sa':'撒洒萨卅',
+'sai':'塞赛腮鳃噻',
+'san':'三散伞叁',
+'sang':'桑丧嗓搡',
+'sao':'扫嫂骚搔缫',
+'se':'色涩瑟塞穑',
+'sen':'森',
+'seng':'僧',
+'sha':'沙杀纱啥傻刹砂莎霎',
+'shai':'晒筛酾',
+'shan':'山善闪衫陕删扇姗擅赡杉煽潸',
+'shang':'上商伤赏尚裳晌墒',
+'shao':'少绍烧稍勺邵哨韶芍苕',
+'she':'社设射涉舍蛇摄赦奢佘',
+'shen':'深身神什审申沈甚伸慎肾渗绅莘',
+'sheng':'生声省升胜圣盛剩牲绳晟',
+'shi':'是十时事市实使世式示石食始识史师士施失试室势诗适驶释氏湿尸拾饰',
+'shou':'手受收首守授售寿瘦兽狩',
+'shu':'书数术属树输述熟束鼠叔殊舒薯暑竖疏淑曙蜀黍',
+'shua':'刷耍唰',
+'shuai':'率摔衰甩帅蟀',
+'shuan':'拴栓闩',
+'shuang':'双爽霜孀泷',
+'shui':'水谁睡税',
+'shun':'顺瞬舜吮',
+'shuo':'说数硕朔铄',
+'si':'四思死丝似司斯私寺撕肆嗣饲',
+'song':'宋送松颂耸嵩诵怂悚',
+'sou':'搜艘擞嗽',
+'su':'苏速素宿塑肃俗诉粟溯稣',
+'suan':'算酸蒜狻',
+'sui':'虽随岁碎遂隋髓隧绥',
+'sun':'孙损笋荪榫',
+'suo':'所索锁缩梭琐唢',
+'ta':'他她它踏塔塌獭沓',
+'tai':'太台态抬泰胎汰苔邰',
+'tan':'谈弹谭探摊坛贪坦叹炭毯痰滩檀昙',
+'tang':'唐堂汤糖躺趟塘膛棠烫倘淌',
+'tao':'套讨逃桃陶淘涛萄掏滔韬',
+'te':'特忑',
+'teng':'疼腾藤誊滕',
+'ti':'提题体替踢梯剔啼蹄屉锑',
+'tian':'天田添填甜恬舔阗',
+'tiao':'调条跳挑迢眺粜',
+'tie':'铁贴帖餮',
+'ting':'听停庭厅廷挺亭艇婷霆',
+'tong':'同通统痛铜童筒桐彤佟恸',
+'tou':'头透投偷骰',
+'tu':'土图突途涂屠兔凸徒吐荼',
+'tuan':'团湍抟',
+'tui':'推退腿褪颓',
+'tun':'吞屯囤臀氽',
+'tuo':'托脱拖妥拓驼椭唾柁',
+'wa':'瓦挖蛙娃袜洼娲',
+'wai':'外歪崴',
+'wan':'万完晚玩碗湾挽弯顽丸婉腕皖蔓',
+'wang':'王往网望亡汪旺妄枉罔',
+'wei':'为位未魏微围委维威卫视谓唯伟危伪慰尾畏纬桅',
+'wen':'文问温闻稳纹吻蚊雯紊',
+'weng':'翁瓮蓊',
+'wo':'我握窝卧蜗涡沃斡',
+'wu':'吴无五武午物务伍误屋舞雾乌污悟勿巫呜钨侮',
+'xi':'西系习细喜希息席析洗戏吸稀悉溪锡熙夕膝牺兮惜熄',
+'xia':'下夏吓虾峡霞狭匣侠厦暇',
+'xian':'现先线县显限献宪险鲜闲贤陷掀纤嫌咸腺衔羡涎',
+'xiang':'想向相象像香响项乡享箱巷祥湘详翔橡襄厢镶',
+'xiao':'小笑校肖效消晓销萧孝啸霄潇硝枭',
+'xie':'些写谢协鞋血械卸蟹懈泄斜邪携胁谐蝎',
+'xin':'新心信欣辛芯薪馨锌忻昕',
+'xing':'行性星兴型形醒幸姓刑杏腥猩邢',
+'xiong':'熊雄兄胸凶匈汹',
+'xiu':'修秀休袖锈绣嗅朽羞馐',
+'xu':'徐许需续须序虚绪蓄叙畜旭酗婿恤',
+'xuan':'选宣旋悬喧玄绚炫癣暄璇',
+'xue':'学薛雪血穴削靴谑',
+'xun':'讯寻迅训巡询循勋逊旬殉熏汛',
+'ya':'压呀牙雅亚鸭崖哑芽押鸦讶衙',
+'yan':'眼言验研严演烟沿延颜岩炎盐掩厌宴雁焰砚淹嫣阉闫',
+'yang':'杨阳洋羊扬氧央养样仰痒殃鸯泱',
+'yao':'要药摇姚腰耀钥咬尧谣遥窑邀徭',
+'ye':'也页业夜叶野液爷冶咽谒椰',
+'yi':'一以已意义亿易衣艺医依移益仪异议伊译翼矣谊亦抑逸溢毅忆姨椅蚁倚',
+'yin':'因银音引印饮隐阴吟淫寅茵殷',
+'ying':'应英影营硬迎赢映蝇盈颖鹰樱缨荧萤',
+'yong':'用永勇拥涌泳庸佣雍咏踊',
+'you':'有又由友游右油优尤悠幽忧犹邮诱佑铀酉莠',
+'yu':'于煜与语雨余预鱼育遇玉域愈御欲誉裕豫寓郁浴俞喻瑜榆渔愚舆虞屿',
+'yuan':'元原远员院圆源愿园袁怨援缘苑渊媛辕',
+'yue':'月越约阅乐跃悦粤岳曰钺',
+'yun':'运云允韵孕蕴酝晕匀陨',
+'za':'杂砸咋匝',
+'zai':'在再载灾仔栽宰哉崽',
+'zan':'赞咱暂攒簪昝',
+'zang':'脏葬赃臧',
+'zao':'早造遭糟枣灶燥藻凿皂蚤',
+'ze':'则责择泽咋仄',
+'zei':'贼',
+'zen':'怎谮',
+'zeng':'曾增赠憎锃罾',
+'zha':'炸扎渣诈闸札乍栅眨铡',
+'zhai':'宅摘窄债寨斋翟',
+'zhan':'站战占展粘斩盏崭辗湛瞻绽蘸谵',
+'zhang':'张章长掌丈仗帐障涨账杖彰樟蟑嶂',
+'zhao':'找照赵招召兆昭罩沼肇钊',
+'zhe':'这者折哲浙遮辙蔗蛰锗',
+'zhen':'真阵镇针震诊振枕贞侦甄斟臻疹帧箴',
+'zheng':'正整政证争郑征症蒸挣睁铮狰诤',
+'zhi':'之只知制至直指质志治支值职致止置纸枝植织智址秩脂汁芝脂炙桎',
+'zhong':'中种重钟终众忠仲肿衷踵冢',
+'zhou':'周州舟轴粥咒皱宙骤肘纣',
+'zhu':'主住朱注助猪祝竹著逐筑珠株驻柱烛诸蛛褚诛',
+'zhua':'抓爪挝',
+'zhuai':'拽转',
+'zhuan':'转专砖赚撰篆馔',
+'zhuang':'装状庄撞壮桩妆僮',
+'zhui':'追坠缀锥赘惴',
+'zhun':'准谆迍',
+'zhuo':'着桌捉卓浊灼酌拙琢茁擢',
+'zi':'自子字资紫姿滋兹咨仔籽姊孜',
+'zong':'总综宗纵踪粽鬃枞',
+'zou':'走奏邹揍诹',
+'zu':'组足族阻祖租卒诅俎',
+'zuan':'钻纂缵',
+'zui':'最嘴罪醉觜',
+'zun':'尊遵樽鳟',
+'zuo':'做作左坐昨座佐琢柞阼'};
+
+    function build(){
+      var h='', rws=LO[md];
+      for(var r=0; r<rws.length; r++){
+        h+='<div style="display:flex;gap:3px;margin-bottom:3px;justify-content:center;">';
+        for(var i=0; i<rws[r].length; i++){
+          var k=rws[r][i], w='38px', fs='15px', bg='#555', fl=0;
+          if(k==='空格'){w='auto';bg='#444';fl=2;}
+          else if(k==='⌫'){w='48px';bg='#c43';}
+          else if(k==='关闭'){w='48px';bg='#d32f2f';}
+          else if(['⇧','123','拼音','ABC'].indexOf(k)>=0){w='50px';fs='12px';bg='#3a7bd5';}
+          h+='<button class="vk-k" data-k="'+k+'" ontouchstart="event.stopPropagation();event.preventDefault();" onmousedown="event.preventDefault();" onclick="VK.key(event)" style="flex:'+fl+' 0 '+w+';height:36px;background:'+bg+';color:#fff;border:none;border-radius:5px;font-size:'+fs+'px;cursor:pointer;min-width:32px;touch-action:manipulation;">'+k+'</button>';
+        }
+        h+='</div>';
+      }
+      document.getElementById('vk-ks').innerHTML=h;
+    }
+
+    function lookPy(p){return PY[p.toLowerCase()]||null;}
+
+    function getActive(){
+      var f=document.activeElement;
+      if(f&&(f.tagName==='INPUT'||f.tagName==='TEXTAREA')&&!f.closest('#vk')) return f;
+      return inp;
+    }
+    function put(t){
+      var el=getActive(); if(!el) return; inp=el;
+      var s=el.selectionStart, e=el.selectionEnd;
+      el.value=el.value.slice(0,s)+t+el.value.slice(e);
+      el.setSelectionRange(s+t.length, s+t.length);
+      el.focus(); el.dispatchEvent(new Event('input',{bubbles:true}));
+    }
+
+    function showPyBar(txt){var d=document.getElementById('vk-py'); d.style.display='block'; d.textContent='拼音: '+txt;}
+    function hidePyBar(){document.getElementById('vk-py').style.display='none';}
+    function showCand(words){
+      var d=document.getElementById('vk-cd'); d.style.display='block'; var h='';
+      for(var i=0; i<words.length&&i<30; i++) h+='<button class="vk-c" ontouchstart="event.stopPropagation();event.preventDefault();" onmousedown="event.preventDefault();" onclick="VK.pick(this)" style="display:inline-block;height:34px;padding:0 10px;margin:2px;background:#1a73e8;color:#fff;border:none;border-radius:4px;font-size:14px;cursor:pointer;touch-action:manipulation;">'+words[i]+'</button>';
+      d.innerHTML=h;
+    }
+    function hideCand(keepPy){
+      document.getElementById('vk-cd').style.display='none'; document.getElementById('vk-cd').innerHTML='';
+      if(!keepPy) hidePyBar();
+    }
+
+    function openVK(){
+      on=true; if(!inp){var f=document.activeElement; if(f&&(f.tagName==='INPUT'||f.tagName==='TEXTAREA')) inp=f;}
+      document.getElementById('vk').style.display='block';
+      document.querySelector('button[onclick*=\"VK.open\"]').style.display='none';
+      build();
+    }
+    function closeVK(){
+      on=false; py=''; hidePyBar(); hideCand();
+      document.getElementById('vk').style.display='none';
+      document.querySelector('button[onclick*=\"VK.open\"]').style.display='block';
+    }
+    function switchMode(m){md=m; document.getElementById('vk-md').value=m; py=''; hidePyBar(); hideCand(); build();}
+
+    function keyEvent(e){
+      var k=e.target.dataset.k;
+      var el=getActive(); if(el) inp=el;
+      if(!inp){var f=document.activeElement; if(f&&(f.tagName==='INPUT'||f.tagName==='TEXTAREA')&&!f.closest('#vk')) inp=f; if(!inp)return;}
+      if(k==='空格'){put(' ');py='';hideCand();return;}
+      if(k==='⌫'){
+        if(py){py=py.slice(0,-1); if(py){showPyBar(py); var c=lookPy(py); if(c)showCand(c.split('')); else hideCand(true);} else{hidePyBar();hideCand();} return;}
+        var cur=getActive(); if(cur) inp=cur;
+        var s=inp.selectionStart,ee=inp.selectionEnd; if(s!==ee){put('');return;} if(s>0){inp.setSelectionRange(s-1,ee);put('');} return;
+      }
+      if(k==='关闭'){closeVK();return;}
+      if(k==='123'){switchMode('num');return;}
+      if(k==='拼音'){switchMode('py');return;}
+      if(k==='ABC'){switchMode('en');return;}
+      if(k==='⇧')return;
+      if(md==='py'&&/^[a-zA-Z]$/.test(k)){
+        py+=k.toLowerCase(); showPyBar(py); var c2=lookPy(py);
+        if(c2) showCand(c2.split(''));
+        else{ hideCand(true); if(py.length>8){py='';hidePyBar();} }
+        return;
+      }
+      put(k); py=''; hidePyBar(); hideCand();
+    }
+
+    function pickCand(e){put(e.textContent);py='';hidePyBar();hideCand();}
+
+    // Touch: auto-open keyboard on input focus
+    if('ontouchstart' in window||navigator.maxTouchPoints>0){
+      document.addEventListener('focusin',function(e){
+        if((e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA')&&!e.target.closest('#vk')){
+          inp=e.target; if(!on) openVK();
+        }
+      });
+    }
+
+    switchMode('num');
+
+    return {open:openVK, close:closeVK, key:keyEvent, pick:pickCand, switchMode:switchMode};
+  })();
+  </script>
+
   {% block extra_js %}{% endblock %}
 </body>
 </html>

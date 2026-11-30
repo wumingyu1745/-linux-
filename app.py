@@ -7,10 +7,12 @@
 import sqlite3
 from datetime import datetime
 from flask import (Flask, render_template, request, redirect,
-                   url_for, session, flash, g)
+                   url_for, session, flash, g, jsonify)
 from notify import (borrow_request_notify, borrow_approved_notify, borrow_rejected_notify,
                     return_request_notify, return_approved_notify, return_rejected_notify,
                     overdue_notify)
+import gpio_control
+import wechat_bot
 
 app = Flask(__name__)
 app.secret_key = 'lab_tool_system_secret_2024'  # 用于 session 加密，可自行修改
@@ -70,6 +72,23 @@ def init_db():
             FOREIGN KEY (tool_id) REFERENCES tool(id)
         )
     ''')
+    # 迁移：为已有数据库添加 location 列
+    try:
+        db.execute("ALTER TABLE tool ADD COLUMN location TEXT DEFAULT ''")
+        db.commit()
+    except Exception:
+        pass
+
+    db.execute('''
+        CREATE TABLE IF NOT EXISTS unlock_queue (
+            id         INTEGER PRIMARY KEY AUTOINCREMENT,
+            tool_id    INTEGER NOT NULL,
+            location   TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            done       INTEGER NOT NULL DEFAULT 0
+        )
+    ''')
+
     db.commit()
     db.close()
     print("数据库初始化完成")
@@ -577,9 +596,17 @@ def admin_approve_borrow(record_id):
             db.execute("UPDATE tool SET status='已借出' WHERE id=?", (rec['tool_id'],))
 
         db.commit()
-        tool = db.execute("SELECT name FROM tool WHERE id=?", (rec['tool_id'],)).fetchone()
+        tool = db.execute("SELECT name, location FROM tool WHERE id=?", (rec['tool_id'],)).fetchone()
         if tool:
             borrow_approved_notify(tool['name'], rec['name'], rec['student_id'], rec['qq'])
+            # 工具存放位置 → 加入开锁队列（Orange Pi 轮询执行）
+            if tool['location']:
+                db.execute(
+                    "INSERT INTO unlock_queue (tool_id, location, created_at) VALUES (?, ?, ?)",
+                    (rec['tool_id'], tool['location'], datetime.now().strftime('%Y-%m-%dT%H:%M'))
+                )
+                db.commit()
+                gpio_control.unlock_by_location(tool['location'])
         flash(f'借用申请已通过，工具「{tool["name"]}」已登记借出', 'success')
     else:
         flash('该记录已处理或不存在', 'warning')
@@ -658,6 +685,7 @@ def admin_add_tool():
     name     = request.form.get('name', '').strip()
     category = request.form.get('category', '').strip()
     quantity = request.form.get('quantity', '1').strip()
+    location = request.form.get('location', '').strip()
     note     = request.form.get('note', '').strip()
 
     if not all([name, category]):
@@ -673,9 +701,9 @@ def admin_add_tool():
         return redirect(url_for('admin_tools'))
 
     db.execute('''
-        INSERT INTO tool (name, category, quantity, status, note)
-        VALUES (?, ?, ?, '可借', ?)
-    ''', (name, category, qty, note))
+        INSERT INTO tool (name, category, quantity, status, location, note)
+        VALUES (?, ?, ?, '可借', ?, ?)
+    ''', (name, category, qty, location, note))
     db.commit()
     flash(f'工具「{name}」×{qty} 添加成功', 'success')
 
@@ -693,6 +721,7 @@ def admin_edit_tool(tool_id):
     category = request.form.get('category', '').strip()
     quantity = request.form.get('quantity', '1').strip()
     status   = request.form.get('status', '可借').strip()
+    location = request.form.get('location', '').strip()
     note     = request.form.get('note', '').strip()
 
     try:
@@ -704,9 +733,9 @@ def admin_edit_tool(tool_id):
 
     db.execute('''
         UPDATE tool
-        SET name=?, category=?, quantity=?, status=?, note=?
+        SET name=?, category=?, quantity=?, status=?, location=?, note=?
         WHERE id=?
-    ''', (name, category, qty, status, note, tool_id))
+    ''', (name, category, qty, status, location, note, tool_id))
     db.commit()
     flash(f'工具「{name}」信息已更新', 'success')
     return redirect(url_for('admin_tools'))
@@ -871,12 +900,145 @@ def admin_overdue_notify():
 
 
 # ============================================================
+# 企业微信回调 (双向通信)
+# ============================================================
+
+# 企业微信消息加解密工具函数
+import hashlib
+import base64
+import struct
+from Crypto.Cipher import AES
+
+
+def _wechat_verify_signature(token, timestamp, nonce, encrypt_str, msg_signature):
+    """验证企业微信回调签名"""
+    params = sorted([token, timestamp, nonce, encrypt_str])
+    sign = hashlib.sha1(''.join(params).encode()).hexdigest()
+    return sign == msg_signature
+
+
+def _wechat_decrypt(encoding_aes_key, encrypt_str, corp_id):
+    """解密企业微信消息/echostr"""
+    aes_key = base64.b64decode(encoding_aes_key + '=')
+    cipher = AES.new(aes_key, AES.MODE_CBC, iv=aes_key[:16])
+    raw = cipher.decrypt(base64.b64decode(encrypt_str))
+    # 格式: random(16) + msg_len(4) + msg + corp_id + 空格填充
+    msg_len = struct.unpack('!I', raw[16:20])[0]
+    msg = raw[20:20 + msg_len].decode('utf-8')
+    return msg
+
+
+@app.route('/wechat/callback', methods=['GET', 'POST'])
+def wechat_callback():
+    """接收企业微信应用消息回调"""
+    import xml.etree.ElementTree as ET
+    import json as _json, os as _os
+
+    cfg_path = _os.path.join(_os.path.dirname(__file__), 'config.json')
+    with open(cfg_path) as f:
+        cfg = _json.load(f)
+
+    wecom = cfg.get('wecom_app', {})
+    token = wecom.get('token', '')
+    aes_key = wecom.get('encoding_aes_key', '')
+    corp_id = wecom.get('corp_id', '')
+
+    if not all([token, aes_key, corp_id]):
+        return 'config error', 500
+
+    msg_signature = request.args.get('msg_signature', '')
+    timestamp = request.args.get('timestamp', '')
+    nonce = request.args.get('nonce', '')
+
+    if request.method == 'GET':
+        echostr = request.args.get('echostr', '')
+        if not _wechat_verify_signature(token, timestamp, nonce, echostr, msg_signature):
+            return 'signature error', 403
+        try:
+            decrypted = _wechat_decrypt(aes_key, echostr, corp_id)
+            return decrypted
+        except Exception as e:
+            print(f'[wechat] echostr 解密失败: {e}')
+            return str(e), 403
+
+    # POST：接收消息
+    xml_str = request.data.decode('utf-8')
+    try:
+        root = ET.fromstring(xml_str)
+        encrypt_elem = root.findtext('Encrypt', '')
+    except Exception as e:
+        print(f'[wechat] XML解析失败: {e} body={request.data[:200]}')
+        return 'parse error', 400
+
+    sig_ok = _wechat_verify_signature(token, timestamp, nonce, encrypt_elem, msg_signature)
+    print(f'[wechat] 收到POST nonce={nonce} encrypt={encrypt_elem[:50] if encrypt_elem else "EMPTY"}... sig_ok={sig_ok}')
+
+    if not sig_ok:
+        return 'signature error', 403
+
+    try:
+        decrypted_xml = _wechat_decrypt(aes_key, encrypt_elem, corp_id)
+    except Exception as e:
+        import traceback
+        # 保存完整密文用于调试
+        with open('/tmp/wechat_encrypt.txt', 'w') as f:
+            f.write(encrypt_elem)
+        print(f'[wechat] 解密失败: {e}, 密文已保存到 /tmp/wechat_encrypt.txt')
+        traceback.print_exc()
+        return 'decrypt error', 403
+
+    root = ET.fromstring(decrypted_xml)
+    msg_type = root.findtext('MsgType', '')
+    from_user = root.findtext('FromUserName', '')
+    content = root.findtext('Content', '')
+
+    if msg_type == 'text' and content:
+        reply = wechat_bot.process_message(content, from_user)
+        if reply:
+            wechat_bot.send_text(from_user, reply)
+
+    return 'success'
+
+
+# ============================================================
+# Orange Pi GPIO 桥接 API
+# ============================================================
+
+@app.route('/api/pending-unlocks')
+def api_pending_unlocks():
+    """返回待执行的开锁队列（Orange Pi 轮询此接口）"""
+    db = get_db()
+    rows = db.execute(
+        "SELECT * FROM unlock_queue WHERE done=0 ORDER BY id ASC"
+    ).fetchall()
+    result = []
+    for r in rows:
+        tool = db.execute("SELECT name FROM tool WHERE id=?", (r['tool_id'],)).fetchone()
+        result.append({
+            'id': r['id'],
+            'location': r['location'],
+            'tool_name': tool['name'] if tool else ''
+        })
+    return jsonify(result)
+
+
+@app.route('/api/unlock-done/<int:unlock_id>', methods=['POST'])
+def api_unlock_done(unlock_id):
+    """标记开锁已完成"""
+    db = get_db()
+    db.execute("UPDATE unlock_queue SET done=1 WHERE id=?", (unlock_id,))
+    db.commit()
+    return jsonify({'ok': True})
+
+
+# ============================================================
 # 启动入口
 # ============================================================
 
 if __name__ == '__main__':
     import socket, fcntl, struct
     init_db()
+    gpio_control.init_all_pins()
 
     # 自动检测所有局域网 IP
     ips = set()

@@ -117,6 +117,7 @@
             <tr>
               <th>工具名称</th>
               <th>类别</th>
+              <th>存放位置</th>
               <th>总数</th>
               <th>可借</th>
               <th>状态</th>
@@ -130,6 +131,7 @@
               <tr data-name="{{ tool.name }}" data-status="{{ tool.status }}">
                 <td class="fw-500">{{ tool.name }}</td>
                 <td>{{ tool.category }}</td>
+                <td>{{ tool.location or '-' }}</td>
                 <td>{{ tool.quantity }}</td>
                 <td>{{ tool.available }}</td>
                 <td>
@@ -153,6 +155,7 @@
                             data-name="{{ tool.name }}"
                             data-category="{{ tool.category }}"
                             data-quantity="{{ tool.quantity }}"
+                            data-location="{{ tool.location or '' }}"
                             data-status="{{ tool.status }}"
                             data-note="{{ tool.note or '' }}"
                             title="编辑">
@@ -170,7 +173,7 @@
               {% endfor %}
             {% else %}
               <tr>
-                <td colspan="7" class="text-center text-muted py-5">
+                <td colspan="8" class="text-center text-muted py-5">
                   <i class="bi bi-inbox fs-2 d-block mb-2"></i>
                   暂无工具记录，请点击右上角"添加工具"
                 </td>
@@ -205,6 +208,19 @@
           <div class="col-4">
             <label class="form-label">数量 <span class="text-danger">*</span></label>
             <input type="number" name="quantity" class="form-control" value="1" min="1" required>
+          </div>
+          <div class="col-6">
+            <label class="form-label">存放位置</label>
+            <select name="location" class="form-select">
+              <option value="">不指定</option>
+              <option value="左1">左1</option>
+              <option value="左2">左2</option>
+              <option value="左3">左3</option>
+              <option value="左4">左4</option>
+              <option value="右2">右2</option>
+              <option value="右3">右3</option>
+              <option value="右4">右4</option>
+            </select>
           </div>
           <div class="col-12">
             <label class="form-label">备注说明（可选）</label>
@@ -245,6 +261,19 @@
           <div class="col-4">
             <label class="form-label">数量</label>
             <input type="number" name="quantity" id="edit_quantity" class="form-control" min="1">
+          </div>
+          <div class="col-6">
+            <label class="form-label">存放位置</label>
+            <select name="location" id="edit_location" class="form-select">
+              <option value="">不指定</option>
+              <option value="左1">左1</option>
+              <option value="左2">左2</option>
+              <option value="左3">左3</option>
+              <option value="左4">左4</option>
+              <option value="右2">右2</option>
+              <option value="右3">右3</option>
+              <option value="右4">右4</option>
+            </select>
           </div>
           <div class="col-6">
             <label class="form-label">当前状态</label>
@@ -308,6 +337,7 @@
       document.getElementById('edit_name').value     = this.dataset.name;
       document.getElementById('edit_category').value = this.dataset.category;
       document.getElementById('edit_quantity').value = this.dataset.quantity;
+      document.getElementById('edit_location').value = this.dataset.location;
       document.getElementById('edit_status').value   = this.dataset.status;
       document.getElementById('edit_note').value     = this.dataset.note;
       document.getElementById('editToolForm').action = '/admin/tools/edit/' + this.dataset.id;
