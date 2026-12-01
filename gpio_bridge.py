@@ -7,7 +7,7 @@ import time
 import urllib.request
 import os
 
-CLOUD_URL = 'http://106.52.3.86:5000'
+CLOUD_URL = 'http://106.55.20.69:5000'
 CONFIG_PATH = os.path.join(os.path.dirname(__file__), 'config.json')
 
 
